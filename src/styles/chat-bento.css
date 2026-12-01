@@ -1,0 +1,175 @@
+/* The hero chat prompt (src/components/AskChat.astro) in the Bento design. */
+  /* Intro typing: hidden until the script types it; revealed anyway after 3s if script never runs */
+  @keyframes sf-type-reveal { to { visibility: visible; } }
+  [data-theme="simplefolio"].sf-typing .sf-hero-title { visibility: hidden; animation: sf-type-reveal 0s 3s forwards; }
+  [data-theme="simplefolio"] .sf-type-caret {
+    display: inline-block; width: 0.1em; height: 0.84em; margin-left: 0.06em; vertical-align: -0.08em; border-radius: 0.03em;
+    background: var(--sf-primary); animation: sf-caret 1.06s steps(1) infinite;
+  }
+  @keyframes sf-caret { 50% { opacity: 0; } }
+  [data-theme="simplefolio"] .sf-hero-title { cursor: text; }
+  [data-theme="simplefolio"] .sf-welcome { transition: opacity 0.35s ease; }
+  /* Long rotating lines (jokes, RFC truths) set smaller so the headline keeps its height */
+  [data-theme="simplefolio"] .sf-hero-title--long { font-size: calc(var(--sf-hl-size) * 0.7); font-stretch: 82%; }
+  [data-theme="simplefolio"] .sf-hero-title--longer { font-size: calc(var(--sf-hl-size) * 0.56); font-stretch: 82%; }
+  /* While idle the headline is a fixed box, top-aligned, --sf-hl-lines lines of the base headline
+     (its metrics come from .sf-hero-title; longer lines are set smaller to fit inside), so neither
+     streaming tokens nor a new line ever move the prompt line under it. Plain wrapping, not
+     balanced: as tokens stream in, words already shown never hop lines. */
+  [data-theme="simplefolio"] .sf-hero:not(.sf-hero--ask) .sf-welcome {
+    display: block; height: max(calc(var(--sf-hl-lines, 4) * var(--sf-hl-size) * var(--sf-hl-lh)), var(--sf-hl-grow, 0px)); font-size: var(--sf-hl-fit, inherit); text-wrap: wrap;
+  }
+  /* Streamed tokens fade in like chat model output (TOKEN_FADE_MS in chat.ts matches) */
+  [data-theme="simplefolio"] .sf-tok { animation: sf-tok-in 0.45s cubic-bezier(0.16, 1, 0.3, 1) both; }
+  @keyframes sf-tok-in { from { opacity: 0; filter: blur(5px); } to { opacity: 1; filter: none; } }
+  [data-theme="simplefolio"] .sf-welcome--out { opacity: 0; }
+  /* Idle: the big cursor on its own line under the welcome, at headline size. What the visitor
+     types shows there; longer questions step down (data-len, set in chat.ts) so they stay in the tile. */
+  [data-theme="simplefolio"] .sf-hero-cursor { display: block; font-size: var(--sf-hl-size); min-height: calc(var(--sf-hl-size) * var(--sf-hl-lh)); }
+  [data-theme="simplefolio"] .sf-hero-cursor[data-len="m"] { font-size: calc(var(--sf-hl-size) * 0.62); line-height: 1.08; }
+  [data-theme="simplefolio"] .sf-hero-cursor[data-len="l"] { font-size: calc(var(--sf-hl-size) * 0.42); line-height: 1.12; }
+  [data-theme="simplefolio"] .sf-hero-cursor .sf-type-caret { margin-left: 0; }
+  [data-theme="simplefolio"] .sf-hero-typed { color: var(--sf-ink); overflow-wrap: anywhere; }
+  [data-theme="simplefolio"] .sf-hero-typed:not(:empty) ~ .sf-hero-ph { display: none; }
+  [data-theme="simplefolio"] .sf-hero-enter {
+    display: none; margin-left: 0.5em; padding: 0.42em 0.7em; border: 0; border-radius: 999px; background: var(--sf-primary); color: var(--sf-on-primary);
+    font: 700 max(15px, 0.3em)/1 var(--sf-font, "Onest", system-ui, sans-serif); letter-spacing: 0; vertical-align: 0.5em; cursor: pointer; transition: transform 0.2s cubic-bezier(0.2, 0.8, 0.2, 1.4);
+  }
+  [data-theme="simplefolio"] .sf-hero-enter:hover { transform: scale(1.08); }
+  [data-theme="simplefolio"] .sf-hero-typed:not(:empty) ~ .sf-hero-enter { display: inline-block; }
+  [data-theme="simplefolio"] .sf-hero-ph {
+    margin-left: 0.5em; font: 500 max(15px, 0.3em)/1 var(--sf-font, "Onest", system-ui, sans-serif); letter-spacing: 0; color: var(--sf-ash); vertical-align: 0.42em;
+  }
+  [data-theme="simplefolio"] .sf-hero--ask .sf-hero-cursor { display: none; }
+
+  [data-theme="simplefolio"] .sf-ask { position: relative; text-align: left; }
+
+  /* The prompt box: a tile inside the tile; collapsed (but focusable) until the visitor asks */
+  [data-theme="simplefolio"] .sf-ask-form {
+    position: relative; margin: 0; padding: 16px 14px 12px 20px; overflow: hidden;
+    background: var(--sf-glass-strong); border: 0; border-radius: calc(var(--sf-r, 28px) * 0.8); box-shadow: inset 0 0 0 2px transparent; transition: box-shadow 0.2s;
+  }
+  [data-theme="simplefolio"] .sf-ask-form:focus-within { box-shadow: inset 0 0 0 2px var(--sf-primary); }
+  [data-theme="simplefolio"] .sf-hero:not(.sf-hero--ask) .sf-ask-form { height: 0; padding: 0; border: 0; overflow: hidden; opacity: 0; }
+  [data-theme="simplefolio"] .sf-hero:not(.sf-hero--ask) .sf-ask-below { display: none; }
+  [data-theme="simplefolio"] .sf-hero:not(.sf-hero--ask) .sf-ask-form > :not(.sf-ask-field) { display: none; }
+  [data-theme="simplefolio"] .sf-hero--ask .sf-ask-form, [data-theme="simplefolio"] .sf-hero--ask .sf-ask-below { animation: sf-ask-in 0.35s ease both; }
+  @keyframes sf-ask-in { from { opacity: 0; transform: translateY(8px); } }
+  [data-theme="simplefolio"] .sf-ask-line { font-size: 21px; font-weight: 500; line-height: 1.4; color: var(--sf-ink); white-space: pre-wrap; overflow-wrap: anywhere; cursor: text; }
+  [data-theme="simplefolio"] .sf-ask-line .sf-type-caret { margin: 0 0.12em 0 0; }
+  [data-theme="simplefolio"] .sf-ask-ph { color: var(--sf-ash); }
+  [data-theme="simplefolio"] .sf-ask-typed:not(:empty) ~ .sf-ask-ph { display: none; }
+  [data-theme="simplefolio"] .sf-ask-field { position: relative; }
+  [data-theme="simplefolio"] .sf-ask-input { position: absolute; left: 0; top: 0; width: 100%; height: 100%; min-height: 1px; padding: 0; border: 0; opacity: 0; font-size: 16px; color: transparent; background: none; caret-color: transparent; }
+  [data-theme="simplefolio"] .sf-ask-input:focus { outline: none; }
+
+  /* Toolbar inside the box: model toggles · engine · state ··· send */
+  [data-theme="simplefolio"] .sf-ask-bar { display: flex; align-items: center; gap: 10px; margin-top: 12px; font-size: 12.5px; font-weight: 500; color: var(--sf-ash); }
+  /* Active model: a pill with the model's logo and name, so it's clear which one answers */
+  [data-theme="simplefolio"] .sf-sl-engine {
+    display: inline-flex; align-items: center; gap: 6px; flex: none; padding: 6px 12px 6px 9px;
+    border-radius: 999px; background: var(--sf-accent); color: var(--sf-on-accent); font-weight: 700; white-space: nowrap;
+  }
+  [data-theme="simplefolio"] .sf-sl-engine-ico { display: none; }
+  [data-theme="simplefolio"] .sf-sl-engine-ico svg { display: block; width: 13px; height: 13px; }
+  [data-theme="simplefolio"] .sf-sl-engine[data-engine="search"] [data-for="search"],
+  [data-theme="simplefolio"] .sf-sl-engine[data-engine="smart"] [data-for="smart"],
+  [data-theme="simplefolio"] .sf-sl-engine[data-engine="gemini"] [data-for="gemini"] { display: block; }
+  /* Info icon with a hover/focus tooltip (privacy note) */
+  [data-theme="simplefolio"] .sf-ask-info { position: relative; display: inline-grid; place-items: center; color: var(--sf-ash); cursor: help; outline: none; }
+  [data-theme="simplefolio"] .sf-ask-info:hover, [data-theme="simplefolio"] .sf-ask-info:focus-visible { color: var(--sf-ink); }
+  [data-theme="simplefolio"] .sf-ask-info::after {
+    content: attr(data-tip); position: absolute; left: 50%; bottom: calc(100% + 10px); z-index: 5; width: max-content; max-width: 240px;
+    padding: 10px 14px; border-radius: 14px; background: var(--sf-ink);
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3); font-size: 12.5px; font-weight: 500; line-height: 1.4; color: var(--sf-paper);
+    white-space: normal; text-align: left; opacity: 0; pointer-events: none; transform: translate(-50%, 4px); transition: opacity 0.18s ease, transform 0.18s ease;
+  }
+  [data-theme="simplefolio"] .sf-ask-info:hover::after, [data-theme="simplefolio"] .sf-ask-info:focus-visible::after { opacity: 1; transform: translate(-50%, 0); }
+  [data-theme="simplefolio"] .sf-sl-state { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  [data-theme="simplefolio"] .sf-ask-send {
+    display: grid; place-items: center; flex: none; width: 46px; height: 38px; margin-left: auto; padding: 0; border: 0; border-radius: 999px;
+    background: color-mix(in srgb, var(--sf-ink) 12%, transparent); color: var(--sf-ash); font: 700 16px/1 inherit; cursor: pointer; transition: color 0.2s, background 0.2s, transform 0.2s;
+  }
+  [data-theme="simplefolio"] .sf-ask-send:focus-visible { outline: 3px solid var(--sf-ink); outline-offset: 2px; }
+  [data-theme="simplefolio"] .sf-ask-form:has(.sf-ask-typed:not(:empty)) .sf-ask-send { color: var(--sf-on-primary); background: var(--sf-primary); }
+  [data-theme="simplefolio"] .sf-ask-below { display: inline-block; align-self: flex-start; margin: 12px 0 0 4px; font-size: 13px; font-weight: 500; color: var(--sf-ash); text-decoration: none; }
+  [data-theme="simplefolio"] .sf-ask-below:hover { color: var(--sf-ink); }
+
+  /* Model toggles: small round logo buttons, on/off */
+  [data-theme="simplefolio"] .sf-ask-opts { display: flex; gap: 6px; padding-right: 10px; border-right: 2px solid var(--sf-rule); }
+  [data-theme="simplefolio"] .sf-ask-opts[hidden], [data-theme="simplefolio"] .sf-ask-chip[hidden] { display: none; }
+  [data-theme="simplefolio"] .sf-ask-chip {
+    position: relative; display: grid; place-items: center; width: 34px; height: 34px; padding: 0; border: 0; border-radius: 50%;
+    background: color-mix(in srgb, var(--sf-ink) 12%, transparent); color: var(--sf-ash); cursor: pointer; transition: color 0.2s, background 0.2s;
+  }
+  [data-theme="simplefolio"] .sf-ask-chip svg { width: 16px; height: 16px; }
+  [data-theme="simplefolio"] .sf-ask-chip:hover:not(:disabled) { color: var(--sf-ink); }
+  [data-theme="simplefolio"] .sf-ask-chip:focus-visible { outline: 3px solid var(--sf-primary); outline-offset: 2px; }
+  [data-theme="simplefolio"] .sf-ask-chip:disabled { cursor: progress; }
+  [data-theme="simplefolio"] .sf-ask-chip[aria-pressed="true"] { color: var(--sf-on-accent); background: var(--sf-accent); }
+  /* Download progress: a ring on the downloading model's button and a bar along the box's bottom edge */
+  [data-theme="simplefolio"] .sf-ask-chip[data-dl]::after {
+    content: ""; position: absolute; inset: -4px; border-radius: 50%;
+    background: conic-gradient(var(--sf-accent) calc(var(--sf-dl) * 360deg), color-mix(in srgb, var(--sf-accent) 15%, transparent) 0);
+    -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 3px), #000 calc(100% - 3px)); mask: radial-gradient(farthest-side, transparent calc(100% - 3px), #000 calc(100% - 3px));
+  }
+  [data-theme="simplefolio"] .sf-ask-progress {
+    position: absolute; left: 0; bottom: 0; height: 4px; width: calc(var(--sf-dl, 0) * 100%); background: var(--sf-accent);
+    opacity: 0; transition: width 0.3s ease, opacity 0.4s ease;
+  }
+  [data-theme="simplefolio"] .sf-ask-form[data-dl] .sf-ask-progress { opacity: 1; }
+
+  /* One-time offer of a stronger model, shown under the first search answer */
+  [data-theme="simplefolio"] .sf-ask-offer { max-width: 70ch; margin-top: 18px; padding: 18px 20px; border-radius: 20px; background: var(--sf-glass-strong); animation: sf-ask-in 0.4s ease both; }
+  [data-theme="simplefolio"] .sf-ask-offer p { margin: 0; font-size: 15px; line-height: 1.5; color: var(--sf-ink); }
+  [data-theme="simplefolio"] .sf-ask-offer-btns { display: flex; gap: 8px; margin-top: 14px; }
+  [data-theme="simplefolio"] .sf-ask-offer button { padding: 11px 16px; border: 0; border-radius: 999px; background: color-mix(in srgb, var(--sf-ink) 12%, transparent); font: inherit; font-size: 14px; font-weight: 600; line-height: 1; color: var(--sf-ink); cursor: pointer; }
+  [data-theme="simplefolio"] .sf-ask-offer .sf-ask-offer-load { background: var(--sf-primary); color: var(--sf-on-primary); }
+  [data-theme="simplefolio"] .sf-ask-offer button:hover { background: var(--sf-ink); color: var(--sf-paper); }
+  [data-theme="simplefolio"] .sf-ask-offer button:focus-visible { outline: 3px solid var(--sf-ink); outline-offset: 2px; }
+
+  /* Transcript: each question is a colour block on the right, the answer plain text on the left */
+  [data-theme="simplefolio"] .sf-ask-log { display: none; }
+  [data-theme="simplefolio"] .sf-ask-turn { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; }
+  [data-theme="simplefolio"] .sf-ask-turn + .sf-ask-turn { margin-top: 26px; }
+  [data-theme="simplefolio"] .sf-ask-q {
+    align-self: flex-end; max-width: min(100%, 34em); margin: 0 0 4px; padding: 11px 18px 12px; border-radius: 22px 22px 6px 22px; background: var(--sf-primary); color: var(--sf-on-primary);
+    font-size: 18px; font-weight: 600; line-height: 1.3; overflow-wrap: anywhere;
+  }
+  [data-theme="simplefolio"] .sf-ask-a { max-width: 70ch; font-size: 17px; line-height: 1.55; color: var(--sf-ink); white-space: pre-wrap; overflow-wrap: anywhere; }
+  [data-theme="simplefolio"] .sf-ask-a p { margin: 0; white-space: normal; }
+  [data-theme="simplefolio"] .sf-ask-a p + p { margin-top: 14px; }
+  [data-theme="simplefolio"] .sf-ask-a--wait::after { content: ""; display: inline-block; width: 0.5em; height: 1em; vertical-align: -0.15em; border-radius: 2px; background: var(--sf-primary); animation: sf-caret 1.06s steps(1) infinite; }
+  /* Which model wrote each answer */
+  [data-theme="simplefolio"] .sf-ask-by { display: inline-flex; align-items: center; gap: 7px; margin-bottom: -2px; font-size: 13px; font-weight: 600; color: var(--sf-ash); }
+  [data-theme="simplefolio"] .sf-ask-by::before { content: ""; width: 9px; height: 9px; border-radius: 3px; background: var(--sf-accent); }
+  [data-theme="simplefolio"] .sf-ask-src { display: block; margin-top: 4px; font-size: 13px; font-weight: 600; color: var(--sf-ash); }
+
+  /* Chatting: the headline steps back; the transcript fills the tile and the prompt box sits at
+     the bottom. --sf-vvh (script) is the visible viewport height: it shrinks when a phone
+     keyboard opens, so the prompt box stays just above the keyboard instead of under it. */
+  [data-theme="simplefolio"] .sf-hero--ask .sf-hero-title { margin-top: 14px; font-size: clamp(19px, 3cqw, 26px); font-stretch: 90%; line-height: 1.1; letter-spacing: -0.02em; color: var(--sf-ash); }
+  [data-theme="simplefolio"] .sf-hero--ask .sf-hero-title .sf-hero-name { background: none; color: var(--sf-ink); padding: 0; margin: 0; }
+  [data-theme="simplefolio"] .sf-hero--chat .sf-hero-copy { min-height: 0; }
+  [data-theme="simplefolio"] .sf-hero--chat .sf-ask { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+  [data-theme="simplefolio"] .sf-hero--chat .sf-ask-log {
+    display: flex; flex-direction: column; flex: 1; min-height: 0; overflow-y: auto; margin: 10px 0 16px; padding: 4px 8px 4px 0;
+    mask-image: linear-gradient(to bottom, transparent, #000 24px); animation: sf-ask-in 0.5s ease both; scrollbar-width: thin;
+  }
+  /* Newest turns sit just above the prompt */
+  [data-theme="simplefolio"] .sf-hero--chat .sf-ask-log > :first-child { margin-top: auto; }
+
+  @media (max-width: 900px) {
+    [data-theme="simplefolio"] .sf-ask-line { font-size: 17px; }
+    [data-theme="simplefolio"] .sf-ask-q { font-size: 16px; }
+    [data-theme="simplefolio"] .sf-ask-a { font-size: 16px; }
+  }
+  /* Keep the controls inside narrow prompts; the model name can yield space to send. */
+  @media (max-width: 600px) {
+    [data-theme="simplefolio"] .sf-ask-form { padding: 14px 10px 10px 16px; }
+    [data-theme="simplefolio"] .sf-ask-bar { gap: 6px; }
+    [data-theme="simplefolio"] .sf-ask-opts { flex: none; gap: 4px; padding-right: 6px; }
+    [data-theme="simplefolio"] .sf-sl-engine { flex: 0 1 auto; min-width: 0; padding-left: 8px; padding-right: 10px; }
+    [data-theme="simplefolio"] .sf-sl-engine-ico, [data-theme="simplefolio"] .sf-ask-info { flex: none; }
+    [data-theme="simplefolio"] .sf-sl-engine-name { overflow: hidden; text-overflow: ellipsis; }
+  }

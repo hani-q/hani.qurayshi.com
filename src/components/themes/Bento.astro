@@ -1,0 +1,2568 @@
+---
+// Bento: the person at a glance as grids of solid tiles. The first screen is one grid that
+// fills the viewport (prompt, cube, portrait, numbers, now, GitHub, latest post, contact); each
+// lower section is its own arrangement. Tiles are neutral or one of the colour blocks taken from
+// the HQ cube's palettes; the cube's tile takes a colour per palette and cycles with it.
+// Bricolage Grotesque (display, numerals) + Onest (text), 28px corners, 14px gaps.
+// Dark by default; light is a toggle that persists in localStorage ("sf-mode"). The theme menu
+// beside it swaps the whole look for one of the HQ wallpaper skins (src/styles/skins.css, "sf-skin").
+import { resume, rfc1925Truths } from "../../data/resume";
+import {
+  skillCategories,
+  certifications,
+  education,
+  experienceSections,
+  countries,
+  stats,
+  summaryText,
+  githubUrl,
+  companySites,
+  twitterHandle,
+  ghWeeks,
+  ghTotal,
+  ghMonthLabels,
+  hasContributions,
+} from "../../data/derive";
+import anthropicLogo from "../../assets/logos/anthropic.svg?raw";
+import udemyLogo from "../../assets/logos/udemy.svg?raw";
+import hashicorpLogo from "../../assets/logos/hashicorp.svg?raw";
+import edxLogo from "../../assets/logos/edx.svg?raw";
+import awsLogo from "../../assets/logos/amazonwebservices.svg?raw";
+import posts from "../../data/posts.json";
+import hqLogo from "../../data/hq-logo.json";
+import AskChat from "../AskChat.astro";
+import "../../styles/chat-bento.css";
+import { products, openSource } from "../../data/projects";
+import { skins } from "../../data/skins";
+import { designs } from "../../data/designs";
+import { hqMark } from "../../data/hq-mark";
+import { welcomes, welcomeBefore, welcomeAfter, tidbits, truths, capabilities } from "../../data/site-copy";
+import "../../styles/skins.css";
+
+const firstYear = (s: string) => s.match(/\d{4}/)?.[0] ?? "";
+
+// Issuer logos: Simple Icons (CC0) drawn in the text colour; Stanford's Block S
+// is a raster from identity.stanford.edu and keeps its own colours.
+const issuerLogos: Record<string, { svg?: string; img?: string }> = {
+  Anthropic: { svg: anthropicLogo },
+  Udemy: { svg: udemyLogo },
+  HashiCorp: { svg: hashicorpLogo },
+  edX: { svg: edxLogo },
+  "Amazon Web Services (AWS)": { svg: awsLogo },
+  "Stanford University": { img: "/logos/stanford.png" },
+};
+
+const companies = experienceSections.flatMap((section) => section.companies).map((group, index) => {
+  const newest = group.roles[0];
+  const oldest = group.roles[group.roles.length - 1];
+  const start = oldest.period.split(" - ")[0] ?? "";
+  const end = newest.period.split(" - ")[1] ?? "";
+  const startYear = firstYear(start);
+  const endYear = end === "Present" ? "Present" : firstYear(end);
+  return {
+    ...group,
+    id: `sf-job-${index}`,
+    range: `${start} – ${end}`,
+    years: startYear === endYear ? startYear : `${startYear} — ${endYear}`,
+    startYear,
+    endYear,
+    location: newest.location,
+    presentation: newest.presentation,
+    highlights: group.roles.reduce((n, r) => n + r.bullets.length, 0),
+    initial: group.company.charAt(0),
+    tone: ["teal", "navy", "light"][index % 3],
+    site: companySites[group.company] ?? { label: group.company },
+  };
+});
+const featuredCompanies = companies.filter((company) => company.presentation === "featured");
+const companyCards = new Map(companies.map((company) => [company.company, company]));
+const compactExperienceSections = experienceSections.slice(1).map((section) => ({
+  ...section,
+  entries: section.entries.map((entry) => entry.kind === "company"
+    ? { kind: entry.kind, company: companyCards.get(entry.company.company)! }
+    : { ...entry, roles: entry.roles.map((role) => ({ ...role, companyId: companyCards.get(role.company)!.id })) }),
+}));
+
+const socials = [
+  { label: "X (Twitter)", href: resume.twitter, path: "M18.9 1.2h3.7l-8 9.2L24 22.8h-7.4l-5.8-7.6-6.6 7.6H.5l8.6-9.8L0 1.2h7.6l5.2 6.9 6.1-6.9Zm-1.3 19.4h2L6.5 3.2H4.3l13.3 17.4Z" },
+  { label: "LinkedIn", href: resume.linkedin, path: "M20.45 20.45h-3.56v-5.57c0-1.33-.02-3.04-1.85-3.04-1.85 0-2.14 1.45-2.14 2.94v5.67H9.35V9h3.41v1.56h.05c.48-.9 1.64-1.85 3.37-1.85 3.6 0 4.27 2.37 4.27 5.46v6.28ZM5.34 7.43a2.06 2.06 0 1 1 0-4.13 2.06 2.06 0 0 1 0 4.13ZM7.12 20.45H3.56V9h3.56v11.45ZM22.22 0H1.77C.79 0 0 .77 0 1.73v20.54C0 23.23.79 24 1.77 24h20.45c.98 0 1.78-.77 1.78-1.73V1.73C24 .77 23.2 0 22.22 0Z" },
+  { label: "GitHub", href: githubUrl, path: "M12 .5C5.65.5.5 5.65.5 12c0 5.08 3.29 9.39 7.86 10.91.58.1.79-.25.79-.56v-1.96c-3.2.7-3.87-1.54-3.87-1.54-.52-1.33-1.28-1.69-1.28-1.69-1.04-.71.08-.7.08-.7 1.15.08 1.76 1.18 1.76 1.18 1.03 1.76 2.69 1.25 3.35.96.1-.75.4-1.25.73-1.54-2.55-.29-5.24-1.28-5.24-5.69 0-1.26.45-2.29 1.18-3.09-.12-.29-.51-1.46.11-3.05 0 0 .97-.31 3.17 1.18a11 11 0 0 1 5.77 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.11 3.05.74.8 1.18 1.83 1.18 3.09 0 4.42-2.69 5.39-5.25 5.68.41.36.78 1.06.78 2.14v3.17c0 .31.21.67.8.56A11.5 11.5 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5Z" },
+];
+
+
+
+// Contact tiles: each opens its channel. Stroke icons for mail/phone, brand marks reuse socials.
+const strokeIcon = (d: string) => ({ d, stroke: true });
+const contactLinks = [
+  { kind: "Work", value: resume.workEmail, href: `mailto:${resume.workEmail}`, icon: strokeIcon("M3.5 5.5h17v13h-17z M4 6.5l8 6.2 8-6.2"), external: false },
+  { kind: "Personal", value: resume.email, href: `mailto:${resume.email}`, icon: strokeIcon("M3.5 5.5h17v13h-17z M4 6.5l8 6.2 8-6.2"), external: false },
+  { kind: "Phone", value: resume.phone, href: `tel:${resume.phone}`, icon: strokeIcon("M6.8 3.5h2.9l1.4 3.8-1.9 1.2a10.5 10.5 0 0 0 5.3 5.3l1.2-1.9 3.8 1.4v2.9a1.9 1.9 0 0 1-2.1 1.9A15.6 15.6 0 0 1 4.9 5.6a1.9 1.9 0 0 1 1.9-2.1Z"), external: false },
+  ...socials.map((s) => ({
+    kind: s.label.replace(" (Twitter)", ""),
+    value: s.href.replace(/^https?:\/\/(www\.)?/, "").replace(/\/$/, ""),
+    href: s.href,
+    icon: { d: s.path, stroke: false },
+    external: true,
+  })),
+];
+
+// Contribution levels by quartile of active days, so a busy year still shows contrast.
+const ghActive = ghWeeks.flatMap((w) => w.contributionDays.map((d) => d.contributionCount)).filter((n) => n > 0).sort((a, b) => a - b);
+const ghQuart = [0.25, 0.5, 0.75].map((q) => ghActive[Math.floor(q * (ghActive.length - 1))] ?? 0);
+const ghCellLevel = (n: number) => (n === 0 ? 0 : n <= ghQuart[0] ? 1 : n <= ghQuart[1] ? 2 : n <= ghQuart[2] ? 3 : 4);
+
+const highlights = resume.overview.highlights.slice(0, 4);
+
+// First-screen tiles that summarise a lower section.
+const nowProduct = products[0];
+const latestPost = posts[0];
+const postDate = (iso: string) => new Date(iso).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
+const careerStartYear = firstYear(resume.experience[resume.experience.length - 1].period);
+const certYears = [Math.min(...certifications.map((c) => Number(c.year))), Math.max(...certifications.map((c) => Number(c.year)))];
+// Example questions under the prompt; a click asks one.
+const heroQuestions = [`What is ${nowProduct.name}?`, `Where has ${resume.name.split(" ")[0]} worked?`, "What is qstack?", "Which certifications?"];
+// Figures quoted from a product's own first bullet, shown as number tiles (skipped if the text changes).
+const productFigures = (pr: (typeof products)[number]) => {
+  const text = pr.bullets.join(" ");
+  const pick = (re: RegExp, label: string) => { const m = text.match(re); return m ? [{ value: m[1], label }] : []; };
+  return [
+    ...pick(/([\d,]+\+) apps and services/, "apps and services named in live traffic"),
+    ...pick(/([\d,]+\+) signatures/, "signatures, TLS and QUIC included"),
+    ...pick(/about (\d+%) of one core/, "of one core at 1 GbE line rate"),
+  ];
+};
+// Colour blocks by position: the year tiles of the experience rows, and the six capabilities.
+const xpTones = ["yellow", "green", "red", "teal"];
+const capTones = ["red", "yellow", "blue", "teal", "magenta", "green"];
+const year = new Date().getFullYear();
+const tiltAttrs = { "data-sf-tilt": "" };
+const skinIds = skins.map((s) => s.id);
+// Each skin's Google Fonts stylesheet, added to the page only when that skin is chosen.
+const skinFonts = Object.fromEntries(skins.filter((s) => s.fonts).map((s) => [s.id, `https://fonts.googleapis.com/css2?${s.fonts}&display=swap`]));
+// The other layout, for the switch in the tools.
+const otherDesign = designs.find((d) => d.id !== "bento")!;
+---
+
+<div data-theme="simplefolio" data-design="bento" data-hq-palettes={JSON.stringify(hqLogo.palettes)} data-mode="dark" class="sf-root" id="sf-top" data-cv-title={`${resume.officialName} - Resume`}>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wdth,wght@12..96,75..100,400..800&family=Onest:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <script is:inline define:vars={{ skinIds, skinFonts }}>
+    (function () {
+      var root = document.querySelector('[data-theme="simplefolio"]');
+      if (!root) return;
+      // A skin's fonts load the first time it is used (the theme menu calls this too).
+      window.sfLoadSkinFont = function (id) {
+        if (!skinFonts[id] || document.getElementById('sf-font-' + id)) return;
+        var link = document.createElement('link');
+        link.id = 'sf-font-' + id; link.rel = 'stylesheet'; link.href = skinFonts[id];
+        document.head.appendChild(link);
+      };
+      try {
+        if (localStorage.getItem('sf-mode') === 'light') root.setAttribute('data-mode', 'light');
+        var skin = localStorage.getItem('sf-skin');
+        if (skin && skin !== 'default' && skinIds.indexOf(skin) !== -1) { root.setAttribute('data-skin', skin); window.sfLoadSkinFont(skin); }
+      } catch (e) {}
+      // The hero headline types itself in (src/scripts/chat/chat.ts); hide it until then. The
+      // first screen's tiles assemble at the same time (.sf-assemble, removed by the main script).
+      if (!matchMedia('(prefers-reduced-motion: reduce)').matches) root.classList.add('sf-typing', 'sf-assemble');
+    })();
+  </script>
+
+  <div class="sf-ambient" aria-hidden="true"></div>
+
+  <svg width="0" height="0" aria-hidden="true" style="position:absolute">{["bar", "tools"].map((k) => (
+    <filter id={`sf-lens-${k}`} x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB"><feImage id={`sf-lens-map-${k}`} x="0" y="0" preserveAspectRatio="none" result="map" /><feDisplacementMap in="SourceGraphic" in2="map" scale="56" xChannelSelector="R" yChannelSelector="G" /></filter>
+  ))}</svg>
+  <header class="sf-topbar" aria-hidden="true">
+    <span class="sf-topbar-slot" style={`aspect-ratio: ${hqLogo.viewBox[2]} / ${hqLogo.viewBox[3]}`}>
+      <a class="sf-brand sf-brand--bar" href="#sf-top" tabindex="-1" title={resume.officialName}><svg viewBox={hqLogo.viewBox.join(" ")} aria-hidden="true" set:html={hqMark("b")} /></a>
+    </span>
+    <span class="sf-topbar-id">
+      <span class="sf-topbar-name" title={resume.officialName}>{resume.name}</span>
+      <span class="sf-topbar-sec" data-sf-sec><span class="sf-topbar-sep"></span><span class="sf-topbar-roll"></span></span>
+    </span>
+  </header>
+  <div class="sf-tools">
+  <a class="sf-mode sf-design" href={otherDesign.path} data-sf-design={otherDesign.id} aria-label={`Switch design: see the ${otherDesign.name} version of this site`} title={`See the ${otherDesign.name} version`}>
+    <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3 4 7l4 4M4 7h16M16 21l4-4-4-4M20 17H4" /></svg>
+    <span class="sf-design-label">Switch<span class="sf-design-rest"> design</span></span>
+  </a>
+  <button type="button" class="sf-mode sf-print" aria-label="Print or save résumé as PDF" title="Print Résumé (PDF)">
+    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9V3h12v6" /><rect x="3" y="9" width="18" height="8" rx="1" /><path d="M6 14h12v7H6z" /></svg>
+  </button>
+  <button type="button" class="sf-mode sf-skin-btn" popovertarget="sf-skins" aria-label="Choose theme" title="Theme">
+    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18c1 0 1.6-.8 1.6-1.7 0-.5-.2-.9-.5-1.2-.3-.3-.5-.7-.5-1.2 0-.9.8-1.7 1.7-1.7H16a5 5 0 0 0 5-5C21 6.2 17 3 12 3Z" /><circle cx="7.5" cy="11" r="1.1" fill="currentColor" stroke="none" /><circle cx="10.5" cy="7.2" r="1.1" fill="currentColor" stroke="none" /><circle cx="15" cy="7.6" r="1.1" fill="currentColor" stroke="none" /></svg>
+  </button>
+  <div id="sf-skins" class="sf-skins" popover aria-label="Themes">
+    <p class="sf-skins-label">Theme</p>
+    {skins.map((s) => (
+      <button type="button" class="sf-skin" data-skin-pick={s.id} aria-pressed={s.id === "default" ? "true" : "false"}>
+        <span class="sf-skin-chip" style={`--a: ${s.swatch[0]}; --b: ${s.swatch[1]}; --c: ${s.swatch[2]}`} aria-hidden="true"></span>{s.name}
+      </button>
+    ))}
+  </div>
+  <button type="button" class="sf-mode" id="sf-mode" aria-label="Switch to light mode" aria-pressed="false">
+    <svg class="sf-mode-sun" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4.5" /><path d="M12 1.5v2.5M12 20v2.5M1.5 12H4M20 12h2.5M4.6 4.6l1.8 1.8M17.6 17.6l1.8 1.8M4.6 19.4l1.8-1.8M17.6 6.4l1.8-1.8" /></svg>
+    <svg class="sf-mode-moon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.5 14.2A8.5 8.5 0 1 1 9.8 3.5a6.8 6.8 0 0 0 10.7 10.7Z" /></svg>
+  </button>
+  </div>
+
+  <!-- Print-only résumé: plain single column with standard headings so ATS parsers read it cleanly -->
+  <article class="sf-cv" aria-hidden="true">
+    <header>
+      <h1>{resume.officialName}</h1>
+      <p class="sf-cv-title">{resume.title}</p>
+      <p class="sf-cv-contact">
+        {resume.phone} | {resume.workEmail} | {resume.email}<br />
+        {resume.linkedin.replace(/^https?:\/\/(www\.)?/, "").replace(/\/$/, "")} | {githubUrl.replace(/^https?:\/\//, "")}
+      </p>
+    </header>
+    <section>
+      <h2>Professional Summary</h2>
+      <p>{summaryText}</p>
+    </section>
+    {experienceSections.map((section) => (
+      <section>
+        <h2>{section.title}</h2>
+        {section.entries.map((entry) => entry.kind === "short-roles" ? (
+          <div class="sf-cv-job sf-cv-short-roles">
+            <h3>{entry.label}</h3>
+            {entry.roles.map((job) => (
+              <p class="sf-cv-meta"><strong>{job.company}</strong> — {job.title} | {job.period}</p>
+            ))}
+          </div>
+        ) : (
+          <div class="sf-cv-job">
+            <h3>{entry.company.company}</h3>
+            {entry.company.roles.map((job) => (
+              <div>
+                <p class="sf-cv-meta"><strong>{job.title}</strong>{job.employmentType && ` · ${job.employmentType}`} | {job.location} | {job.period}</p>
+                {(job.summaryBullets ?? job.bullets).length > 0 && <ul>{(job.summaryBullets ?? job.bullets).map((bullet) => <li>{bullet}</li>)}</ul>}
+              </div>
+            ))}
+          </div>
+        ))}
+      </section>
+    ))}
+    <section>
+      <h2>Products and Open Source</h2>
+      {[...products, ...openSource].map((pr) => (
+        <div class="sf-cv-job">
+          <h3>{pr.name}</h3>
+          <p class="sf-cv-meta">{pr.role} | {pr.where} | {pr.site.url ? pr.site.url.replace(/^https?:\/\//, "") : pr.site.label}</p>
+          <p>{pr.summary}</p>
+        </div>
+      ))}
+    </section>
+    <section>
+      <h2>Skills</h2>
+      {skillCategories.map((cat) => <p class="sf-cv-skill"><strong>{cat.label}:</strong> {cat.items.join(", ")}</p>)}
+    </section>
+    <section>
+      <h2>Certifications</h2>
+      <ul>{certifications.map((c) => <li>{c.name}, {c.issuer} ({c.year})</li>)}</ul>
+    </section>
+    <section>
+      <h2>Education</h2>
+      <p><strong>{education.degree} (Major: {education.major})</strong><br />{education.school}, {education.location} | {education.year}</p>
+    </section>
+    <section>
+      <h2>Honors &amp; Awards</h2>
+      {resume.honors.map((honor) => (
+        <div class="sf-cv-job">
+          <h3>{honor.title}</h3>
+          <p class="sf-cv-meta">{honor.issuer} | {honor.date}</p>
+          <p>{honor.description}</p>
+        </div>
+      ))}
+    </section>
+    <section>
+      <h2>Volunteer Experience</h2>
+      <p><strong>{resume.involvement.role}</strong>, {resume.involvement.organization} | {resume.involvement.period}</p>
+    </section>
+  </article>
+
+  <!-- Hero: the person at a glance, as a bento grid that fills the first screen. The prompt
+       tile is the largest; the others summarise a lower section and link to it. -->
+  <section class="sf-hero" id="sf-hero">
+    <div class="sf-hero-inner sf-bento">
+      <div class="sf-tile sf-t-prompt">
+        <div class="sf-hero-copy">
+          <p class="sf-who">
+            <b title={resume.officialName}>{resume.name}</b>
+            <span>{resume.title}</span>
+            <em><i aria-hidden="true"></i>Answered on your device</em>
+          </p>
+          <h1 class="sf-hero-title" data-sf-welcomes={JSON.stringify(welcomes)} data-sf-tidbits={JSON.stringify(tidbits)} data-sf-truths={JSON.stringify(truths)}><span class="sf-welcome">{welcomeBefore}<span class="sf-grad sf-hero-name" title={resume.officialName}>{resume.name}</span>{welcomeAfter}</span></h1>
+          <AskChat />
+          <div class="sf-suggest" role="group" aria-label="Example questions">
+            {heroQuestions.map((q) => <button type="button" class="sf-suggest-q" data-sf-q={q}>{q}</button>)}
+          </div>
+        </div>
+      </div>
+
+      <div class="sf-tile sf-t-cube">
+        <div class="sf-hero-mark" aria-hidden="true" style={`aspect-ratio: ${hqLogo.viewBox[2]} / ${hqLogo.viewBox[3]}`}><span class="sf-brand sf-brand--hero"><svg viewBox={hqLogo.viewBox.join(" ")} set:html={hqMark("h")} /></span></div>
+        <p class="sf-pal"><b data-sf-pal-name>{hqLogo.palettes[0].name}</b><span>palette</span></p>
+        <div class="sf-pal-dots" role="group" aria-label="Logo palette">
+          {hqLogo.palettes.map((p, i) => (
+            <button type="button" class="sf-pal-dot" data-sf-pal={i} aria-pressed={i === 0 ? "true" : "false"} aria-label={`${p.name} palette`} title={p.name}
+              style={`--a: ${p.dark.h ?? p.dark.hd ?? "#F6F5F0"}; --b: ${p.dark.q ?? p.dark.qd ?? "#F6F5F0"}`}></button>
+          ))}
+        </div>
+      </div>
+
+      <a class="sf-tile sf-t-portrait" {...tiltAttrs} href="#sf-about">
+        <img src={resume.profileImage} alt={`Portrait of ${resume.name}`} width="768" height="1024" loading="eager" />
+        <span class="sf-t-chip">About me</span>
+        <span class="sf-go" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M7 7l10 10M17 8v9H8" /></svg></span>
+      </a>
+
+      <a class="sf-tile sf-tile--inv sf-t-now" {...tiltAttrs} href="#sf-products">
+        <span class="sf-t-text">
+          <span class="sf-t-label"><i class="sf-live" aria-hidden="true"></i>Now, {nowProduct.when.toLowerCase()}</span>
+          <strong>Building {nowProduct.name} at ArkaType Intelligence</strong>
+          <span class="sf-t-sub">{nowProduct.tagline}</span>
+        </span>
+        <span class="sf-t-peek" aria-hidden="true"><span class="sf-peek-bar"><i></i><i></i><i></i></span><img src={nowProduct.site.image} alt="" loading="eager" /></span>
+      </a>
+
+      <a class="sf-tile sf-tile--blue sf-t-contact" {...tiltAttrs} href="#sf-contact">
+        <strong>Let's talk</strong>
+        <span class="sf-t-sub">{resume.workEmail}</span>
+        <span class="sf-go" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M7 7l10 10M17 8v9H8" /></svg></span>
+      </a>
+
+      <a class="sf-tile sf-tile--yellow sf-t-num sf-t-years" {...tiltAttrs} href="#sf-about">
+        <b class="sf-num">{stats.years}<sup>+</sup></b>
+        <span class="sf-t-sub">years in networks, cloud and security</span>
+        <span class="sf-go" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M7 7l10 10M17 8v9H8" /></svg></span>
+      </a>
+
+      <a class="sf-tile sf-t-num sf-t-companies" {...tiltAttrs} href="#sf-experience">
+        <b class="sf-num">{stats.companies}</b>
+        <span class="sf-t-sub">companies, from startups to telecom operators</span>
+      </a>
+
+      <a class="sf-tile sf-tile--magenta sf-t-num sf-t-countries" {...tiltAttrs} href="#sf-about">
+        <b class="sf-num">{stats.countries}</b>
+        <span class="sf-t-sub">countries<br /><small>{countries.join(", ")}</small></span>
+      </a>
+
+      {hasContributions && (
+        <a class="sf-tile sf-tile--green sf-t-gh" {...tiltAttrs} href="#sf-open-source">
+          <span class="sf-t-ghhead">
+            <span class="sf-t-sub">GitHub contributions in the last year</span>
+            <b class="sf-num">{ghTotal.toLocaleString("en-US")}</b>
+          </span>
+          <span class="sf-heat" role="img" aria-label={`${ghTotal} GitHub contributions in the last year`} style={`--w: ${ghWeeks.length}`}>
+            {ghWeeks.map((week, col) => week.contributionDays.map((day) => (
+              <i data-level={ghCellLevel(day.contributionCount)} style={`grid-column: ${col + 1}; grid-row: ${day.weekday + 1}`}></i>
+            )))}
+          </span>
+          <span class="sf-go" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M7 7l10 10M17 8v9H8" /></svg></span>
+        </a>
+      )}
+
+      {latestPost ? (
+        <a class="sf-tile sf-t-post" {...tiltAttrs} href="#sf-posts">
+          <span class="sf-t-posthead">
+            <img src={latestPost.author.avatar} alt="" width="40" height="40" loading="eager" />
+            <span><b>Latest post</b><small>@{latestPost.author.handle}, {postDate(latestPost.createdAt)}</small></span>
+            <svg class="sf-t-x" viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d={socials[0].path} /></svg>
+          </span>
+          <span class="sf-t-posttext">{latestPost.segments.map((seg) => seg.text).join("")}</span>
+          {latestPost.photos[0] && <span class="sf-t-postpic"><img src={latestPost.photos[0].src} alt="" loading="eager" /></span>}
+        </a>
+      ) : (
+        <a class="sf-tile sf-t-post" {...tiltAttrs} href="#sf-posts">
+          <span class="sf-t-posthead"><span><b>Posts</b><small>@{twitterHandle} on X</small></span></span>
+          <span class="sf-t-posttext">What I'm testing and building, pinned on X.</span>
+        </a>
+      )}
+    </div>
+  </section>
+
+  <!-- About -->
+  <section class="sf-about" id="sf-about">
+    <div class="sf-container">
+      <header class="sf-head">
+        <h2 class="sf-section-title">About Me</h2>
+        <p class="sf-head-note">{resume.title}</p>
+      </header>
+      <div class="sf-bento sf-about-grid">
+        <div class="sf-tile sf-about-photo">
+          <div class="sf-about-image">
+            <div class="sf-portrait" data-sf-portrait>
+              <img src={resume.profileImage} alt={`Portrait of ${resume.name}`} width="340" height="340" loading="lazy" />
+              <span class="sf-lens" aria-hidden="true"><span class="sf-lens-view" style={`background-image: url(${resume.profileImage})`}></span></span>
+            </div>
+            <svg class="sf-svg-defs" width="0" height="0" aria-hidden="true">
+              <filter id="sf-liquid" x="-10%" y="-10%" width="120%" height="120%">
+                <feTurbulence type="fractalNoise" baseFrequency="0.011" numOctaves="2" seed="7" result="noise" />
+                <feDisplacementMap in="SourceGraphic" in2="noise" scale="16" xChannelSelector="R" yChannelSelector="G" />
+              </filter>
+            </svg>
+          </div>
+        </div>
+        <div class="sf-tile sf-about-bio">
+          <p class="sf-about-text">I'm {resume.officialName}, and I go by <span title={resume.officialName}>{resume.name}</span> or <span title={resume.officialName}>{resume.nickname}</span>. {summaryText}</p>
+        </div>
+        <div class="sf-tile sf-tile--blue sf-about-reach">
+          <p class="sf-about-text">
+            {stats.years}+ years, <span class="sf-important">{stats.companies} companies</span> and
+            <span class="sf-important">{stats.countries} countries</span> ({countries.join(", ")}), from startups to telecom operators serving millions of subscribers.
+          </p>
+        </div>
+        <div class="sf-tile sf-tile--yellow sf-about-links">
+          <p class="sf-about-links-label">Résumé and profiles</p>
+          <span class="sf-about-actions">
+            <button type="button" class="sf-cta sf-cta--resume sf-icon-btn sf-print" aria-label="View résumé (print or save as PDF)" title="Résumé">
+              <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z" /><path d="M14 3v5h5M9 13h6M9 17h6" /></svg>
+            </button>
+            {["LinkedIn", "X (Twitter)"].map((l) => socials.find((s) => s.label === l)!).map((s) => (
+              <a class="sf-cta sf-cta--resume sf-icon-btn" href={s.href} target="_blank" rel="noreferrer" aria-label={s.label} title={s.label}>
+                <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path d={s.path} /></svg>
+              </a>
+            ))}
+          </span>
+        </div>
+        <ul class="sf-about-list">
+          {highlights.map((h) => <li class="sf-tile">{h}</li>)}
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- Products: what ArkaType ships -->
+  <section class="sf-plain" id="sf-products">
+    <div class="sf-container">
+      <header class="sf-head">
+        <h2 class="sf-section-title sf-dark">Products</h2>
+        <p class="sf-head-note">What ArkaType Intelligence ships</p>
+      </header>
+      {products.map((pr) => (
+        <div class="sf-project sf-bento sf-prod">
+          <div class="sf-tile sf-tile--inv sf-prod-info">
+            <div class="sf-project-text">
+              <h3 class="sf-project-title">{pr.name}</h3>
+              <p class="sf-project-meta"><span class="sf-grad">{pr.when}</span>, {pr.where}</p>
+              <p class="sf-project-lead">{pr.summary}</p>
+              <div class="sf-project-actions">
+                <button type="button" class="sf-cta sf-cta--hero" data-sf-open={pr.id}>Open Product</button>
+                <a class="sf-cta sf-cta--link" href="https://www.arka-type.com/" target="_blank" rel="noreferrer">ArkaType ↗</a>
+              </div>
+            </div>
+          </div>
+          {productFigures(pr).map((f, i) => (
+            <div class={`sf-tile sf-tile--${["red", "teal", "yellow"][i % 3]} sf-figure`}>
+              <b class="sf-num">{f.value}</b>
+              <span class="sf-t-sub">{f.label}</span>
+            </div>
+          ))}
+          <div class="sf-project-image sf-prod-shot">
+            <button type="button" class="sf-shot-link" data-sf-open={pr.id} aria-label={`Open ${pr.site.label} and the ${pr.name} details`}>
+              <div class="sf-thumbnail sf-shot" {...tiltAttrs} data-sf-window={pr.id}>
+                <div class="sf-shot-bar" aria-hidden="true">
+                  <i></i><i></i><i></i>
+                  <span class="sf-url">{pr.site.label}</span>
+                  <em class="sf-url-tag">{pr.site.tag}</em>
+                  <span class="sf-expand">Expand ↗</span>
+                </div>
+                <div class="sf-site" aria-hidden="true">
+                  <img src={pr.site.image} alt="" loading="lazy" decoding="async" width="1440" height="4200" />
+                  <div class="sf-site-caption">
+                    <span class="sf-shot-years">{pr.kicker}</span>
+                    <span class="sf-site-role">{pr.tagline}</span>
+                  </div>
+                </div>
+              </div>
+            </button>
+          </div>
+          <div class="sf-details" id={`${pr.id}-details`} data-kind="Product" data-company={pr.name} data-range={pr.when} data-location={pr.where}
+            data-site-label={pr.site.label} data-site-image={pr.site.image} data-site-tag={pr.site.tag}>
+            <div class="sf-details-inner">
+              <article class="sf-detail-role">
+                <h4>{pr.role}</h4>
+                <p class="sf-detail-meta">{pr.where}</p>
+                <ul>{pr.bullets.map((b) => <li>{b}</li>)}</ul>
+              </article>
+            </div>
+          </div>
+        </div>
+      ))}
+    </div>
+  </section>
+
+  <!-- Experience: each company is a row of three tiles (years, website window, role sheet) -->
+  <section class="sf-projects" id="sf-experience">
+    <div class="sf-container">
+      <div class="sf-project-wrapper">
+        <header class="sf-head">
+          <h2 class="sf-section-title sf-dark">Experience</h2>
+          <p class="sf-head-note">{stats.companies} companies since {careerStartYear}</p>
+        </header>
+
+        {featuredCompanies.map((c, i) => (
+          <div class={`sf-project sf-bento sf-xp sf-xp--${i % 4}`} id={c.id}>
+            <div class={`sf-tile sf-tile--${xpTones[i % xpTones.length]} sf-xp-years`} aria-hidden="true">
+              <b class="sf-num">{c.startYear}</b>
+              <i></i>
+              <b class="sf-num">{c.endYear === "Present" ? "Now" : c.endYear}</b>
+            </div>
+            <div class="sf-project-image sf-xp-shot">
+              <button type="button" class="sf-shot-link" data-sf-open={c.id} aria-label={`Open ${c.site.label} and the ${c.company} experience`}>
+                <div class={`sf-thumbnail sf-shot sf-shot--${c.tone}`} {...tiltAttrs} data-sf-window={c.id}>
+                  <div class="sf-shot-bar" aria-hidden="true">
+                    <i></i><i></i><i></i>
+                    <span class="sf-url">{c.site.label}</span>
+                    {c.site.archived && <em class="sf-url-tag">Archived {c.site.archived}</em>}
+                    {c.site.tag ? <em class="sf-url-tag">{c.site.tag}</em> : !c.site.image && <em class="sf-url-tag">Offline</em>}
+                    <span class="sf-expand">Expand ↗</span>
+                  </div>
+                  {c.site.image ? (
+                    <div class="sf-site" aria-hidden="true">
+                      <img src={c.site.image} alt="" loading="lazy" decoding="async" width="1440" height="4200" />
+                      <div class="sf-site-caption">
+                        <span class="sf-shot-years">{c.years}</span>
+                        <span class="sf-site-role">{c.roles[0].title}</span>
+                      </div>
+                    </div>
+                  ) : (
+                    <div class="sf-shot-body" aria-hidden="true">
+                      <span class="sf-shot-initial">{c.initial}</span>
+                      <span class="sf-shot-years">{c.years}</span>
+                      <span class="sf-shot-name">{c.company}</span>
+                      <span class="sf-shot-role">{c.site.placeholder ?? "This site is no longer online."}</span>
+                      <span class="sf-shot-stats">
+                        <span><b>{c.roles.length}</b> {c.roles.length === 1 ? "Role" : "Roles"}</span>
+                        <span><b>{c.highlights}</b> Highlights</span>
+                      </span>
+                    </div>
+                  )}
+                </div>
+              </button>
+            </div>
+            <div class="sf-tile sf-xp-sheet">
+              <div class="sf-project-text">
+                <h3 class="sf-project-title">{c.company}</h3>
+                <p class="sf-project-meta"><span class="sf-grad">{c.range}</span>, {c.location}</p>
+                <ul class="sf-project-roles">
+                  {c.roles.map((r) => <li><strong>{r.title}{r.employmentType && ` · ${r.employmentType}`}</strong><span>{r.period}</span></li>)}
+                </ul>
+                <ul class="sf-experience-highlights">{c.summaryBullets.map((bullet) => <li>{bullet}</li>)}</ul>
+                <div class="sf-project-actions">
+                  <button type="button" class="sf-cta sf-cta--hero" data-sf-open={c.id}>Open Experience</button>
+                  <a class="sf-cta sf-cta--link" href={i < featuredCompanies.length - 1 ? `#${featuredCompanies[i + 1].id}` : "#sf-experience-compact"}>
+                    {i < featuredCompanies.length - 1 ? "Next Role" : "More Experience"}
+                  </a>
+                </div>
+              </div>
+            </div>
+          </div>
+        ))}
+
+        {compactExperienceSections.map((section) => (
+          <div class="sf-career-group" id={`sf-experience-${section.id}`}>
+            <h3 class="sf-career-heading">{section.label}</h3>
+            <div class="sf-career-list sf-bento">
+              {section.entries.map((entry) => entry.kind === "short-roles" ? (
+                <article class="sf-tile sf-career-entry sf-career-short-roles" id="sf-short-roles-2017">
+                  <h4>{entry.label}</h4>
+                  <ul class="sf-short-role-list">
+                    {entry.roles.map((role) => {
+                      const card = companyCards.get(role.company)!;
+                      return (
+                        <li>
+                          {card.site.image && (
+                            <button type="button" class="sf-mini" data-sf-open={role.companyId} data-sf-window={role.companyId} tabindex="-1" aria-hidden="true">
+                              <span class="sf-mini-bar"><i></i><i></i><i></i><em>{card.site.label}</em></span>
+                              <img src={card.site.image} alt="" loading="lazy" decoding="async" width="1440" height="4200" />
+                            </button>
+                          )}
+                          <p><button type="button" class="sf-short-role-company" data-sf-open={role.companyId} aria-label={`Open full ${role.company} experience`}>{role.company}</button> — {role.title} <span>· {role.period}</span></p>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                </article>
+              ) : (
+                <article class="sf-tile sf-career-entry" id={entry.company.id}>
+                  {entry.company.site.image ? (
+                    <button type="button" class="sf-mini" data-sf-open={entry.company.id} data-sf-window={entry.company.id} tabindex="-1" aria-hidden="true">
+                      <span class="sf-mini-bar"><i></i><i></i><i></i><em>{entry.company.site.label}</em></span>
+                      <img src={entry.company.site.image} alt="" loading="lazy" decoding="async" width="1440" height="4200" />
+                    </button>
+                  ) : (
+                    <span class="sf-mini sf-mini--off" aria-hidden="true">
+                      <span class="sf-mini-bar"><i></i><i></i><i></i><em>{entry.company.site.label}</em></span>
+                      <b>{entry.company.initial}</b>
+                    </span>
+                  )}
+                  <div class="sf-career-body">
+                    <h4>{entry.company.company}</h4>
+                    {entry.company.roles.map((role) => (
+                      <div>
+                        <p class="sf-career-role"><strong>{role.title}</strong>{role.employmentType && ` · ${role.employmentType}`}<br /><span>{role.period} · {role.location}</span></p>
+                        {(role.summaryBullets ?? role.bullets).length > 0 && <ul class="sf-experience-highlights">{(role.summaryBullets ?? role.bullets).map((bullet) => <li>{bullet}</li>)}</ul>}
+                      </div>
+                    ))}
+                    <button type="button" class="sf-cta sf-cta--link" data-sf-open={entry.company.id} aria-label={`Open full ${entry.company.company} experience`}>Full Experience ↗</button>
+                  </div>
+                </article>
+              ))}
+            </div>
+          </div>
+        ))}
+
+        {companies.map((company) => (
+          <div class="sf-details" id={`${company.id}-details`} data-company={company.company} data-range={company.range} data-location={company.location}
+            data-site-label={company.site.label} data-site-url={company.site.url} data-site-image={company.site.image} data-site-archived={company.site.archived} data-site-tag={company.site.tag} data-site-placeholder={company.site.placeholder}>
+            <div class="sf-details-inner">
+              {company.roles.map((role) => (
+                <article class="sf-detail-role">
+                  <h4>{role.title}</h4>
+                  <p class="sf-detail-meta">{role.period} · {role.location}{role.employmentType && ` · ${role.employmentType}`}</p>
+                  <ul>{role.bullets.map((bullet) => <li>{bullet}</li>)}</ul>
+                </article>
+              ))}
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <!-- Open source -->
+  <section class="sf-plain" id="sf-open-source">
+    <div class="sf-container">
+      <header class="sf-head">
+        <h2 class="sf-section-title sf-dark">Open Source</h2>
+        <p class="sf-head-note">@{resume.github} on GitHub</p>
+      </header>
+      <div class="sf-proj-grid">
+        {openSource.map((pr) => (
+          <article class="sf-proj sf-bento">
+            <div class="sf-proj-shot">
+              <button type="button" class="sf-shot-link" data-sf-open={pr.id} aria-label={`Open ${pr.site.label} and the ${pr.name} details`}>
+                <div class="sf-thumbnail sf-shot" {...tiltAttrs} data-sf-window={pr.id}>
+                  <div class="sf-shot-bar" aria-hidden="true">
+                    <i></i><i></i><i></i>
+                    <span class="sf-url">{pr.site.label}</span>
+                    <em class="sf-url-tag">{pr.site.tag}</em>
+                    <span class="sf-expand">Expand ↗</span>
+                  </div>
+                  <div class="sf-site" aria-hidden="true">
+                    <img src={pr.site.image} alt="" loading="lazy" decoding="async" width="1440" height="4200" />
+                    <div class="sf-site-caption">
+                      <span class="sf-shot-years">{pr.kicker}</span>
+                      <span class="sf-site-role">{pr.tagline}</span>
+                    </div>
+                  </div>
+                </div>
+              </button>
+            </div>
+            <div class="sf-tile sf-tile--teal sf-proj-info">
+              <h3 class="sf-project-title">{pr.name}</h3>
+              <p class="sf-project-meta"><span class="sf-grad">{pr.when}</span>, {pr.where}</p>
+              <p class="sf-project-lead">{pr.summary}</p>
+              <div class="sf-project-actions">
+                <button type="button" class="sf-cta sf-cta--hero" data-sf-open={pr.id}>Open Project</button>
+                {pr.site.url && <a class="sf-cta sf-cta--link" href={pr.site.url} target="_blank" rel="noreferrer">GitHub ↗</a>}
+              </div>
+            </div>
+            <div class="sf-details" id={`${pr.id}-details`} data-kind="Open Source" data-company={pr.name} data-range={pr.when} data-location={pr.where}
+              data-site-label={pr.site.label} data-site-url={pr.site.url} data-site-image={pr.site.image} data-site-tag={pr.site.tag}>
+              <div class="sf-details-inner">
+                <article class="sf-detail-role">
+                  <h4>{pr.role}</h4>
+                  <p class="sf-detail-meta">{pr.where}</p>
+                  <ul>{pr.bullets.map((b) => <li>{b}</li>)}</ul>
+                </article>
+              </div>
+            </div>
+          </article>
+        ))}
+      </div>
+
+      {hasContributions && (
+        <div class="sf-tile sf-gh">
+          <div class="sf-gh-head">
+            <p class="sf-gh-label">GitHub</p>
+            <p class="sf-gh-total"><b>{ghTotal.toLocaleString("en-US")}</b> contributions in the last year</p>
+            <a class="sf-cta sf-cta--link" href={githubUrl} target="_blank" rel="noreferrer">@{resume.github} ↗</a>
+          </div>
+          <div class="sf-gh-body">
+            <div class="sf-gh-scroll">
+              <div class="sf-gh-chart" style={`--sf-gh-weeks: ${ghWeeks.length}`}>
+                <div class="sf-gh-months" aria-hidden="true">
+                  {ghMonthLabels.filter((m) => m.col < ghWeeks.length - 2).map((m) => <span style={`grid-column: ${m.col + 1}`}>{m.label}</span>)}
+                </div>
+                <div class="sf-gh-grid" role="img" aria-label={`${ghTotal} GitHub contributions in the last year`}>
+                  {ghWeeks.map((week, col) => week.contributionDays.map((day) => (
+                    <i data-level={ghCellLevel(day.contributionCount)} style={`grid-column: ${col + 1}; grid-row: ${day.weekday + 1}`} title={`${day.date}: ${day.contributionCount} contributions`}></i>
+                  )))}
+                </div>
+              </div>
+            </div>
+            <p class="sf-gh-legend" aria-hidden="true">Less <i data-level="0"></i><i data-level="1"></i><i data-level="2"></i><i data-level="3"></i><i data-level="4"></i> More</p>
+          </div>
+        </div>
+      )}
+    </div>
+  </section>
+
+  <!-- Skills -->
+  <section class="sf-plain" id="sf-skills">
+    <div class="sf-container">
+      <header class="sf-head">
+        <h2 class="sf-section-title sf-dark">Capabilities</h2>
+        <p class="sf-head-note">Six claims, each with its evidence</p>
+      </header>
+      <div class="sf-cap-grid sf-bento">
+        {capabilities.map((cap, i) => (
+          <article class={`sf-thumbnail sf-tile sf-tile--${capTones[i % capTones.length]} sf-cap`} {...tiltAttrs}>
+            <h3 class="sf-cap-title">{cap.title}</h3>
+            <p class="sf-cap-claim">{cap.claim}</p>
+            <ul class="sf-cap-proof">{cap.proof.map((p) => <li>{p}</li>)}</ul>
+          </article>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <!-- Certifications -->
+  <section class="sf-plain" id="sf-certifications">
+    <div class="sf-container">
+      <header class="sf-head">
+        <h2 class="sf-section-title sf-dark">Certifications</h2>
+        <p class="sf-head-note">{certifications.length} certificates, {certYears[0]} to {certYears[1]}</p>
+      </header>
+      <ul class="sf-cert-grid sf-bento">
+        {certifications.map((cert) => (
+          <li class="sf-tile sf-cert" data-issuer={cert.issuer.split(" ")[0]}>
+            <span class="sf-cert-logo" aria-hidden="true">
+              {issuerLogos[cert.issuer]?.svg ? <Fragment set:html={issuerLogos[cert.issuer].svg} />
+                : issuerLogos[cert.issuer]?.img ? <img src={issuerLogos[cert.issuer].img} alt="" width="40" height="40" loading="lazy" />
+                : <span>{cert.issuer.charAt(0)}</span>}
+            </span>
+            <span class="sf-cert-year sf-grad">{cert.year}</span>
+            <strong>{cert.name}</strong>
+            <span class="sf-cert-issuer">{cert.issuer}</span>
+          </li>
+        ))}
+      </ul>
+    </div>
+  </section>
+
+  <!-- Education -->
+  <section class="sf-plain" id="sf-education">
+    <div class="sf-container">
+      <header class="sf-head">
+        <h2 class="sf-section-title sf-dark">Education</h2>
+        <p class="sf-head-note">{education.school}</p>
+      </header>
+      <div class="sf-project sf-bento sf-edu">
+        <div class="sf-tile sf-tile--clay sf-xp-years" aria-hidden="true">
+          <small>Class of</small>
+          <b class="sf-num">{education.year}</b>
+        </div>
+        <div class="sf-tile sf-edu-info">
+          <div class="sf-project-text">
+            <h3 class="sf-project-title">{education.degree}</h3>
+            <p class="sf-project-meta"><span class="sf-grad">Class of {education.year}</span>, {education.location}</p>
+            <p class="sf-project-lead">Major in {education.major} Engineering at {education.school}. Degree awarded by the University of Engineering and Technology, Taxila.</p>
+            <p class="sf-project-lead sf-muted">I also work as an {resume.involvement.role} at {resume.involvement.organization} ({resume.involvement.period}).</p>
+            <div class="sf-project-actions">
+              <button type="button" class="sf-cta sf-cta--hero" data-sf-open="sf-edu">Open Education</button>
+              <a class="sf-cta sf-cta--link" href="https://www.uettaxila.edu.pk/" target="_blank" rel="noreferrer">UET Taxila ↗</a>
+            </div>
+          </div>
+        </div>
+        <div class="sf-project-image sf-edu-shot">
+          <button type="button" class="sf-shot-link" data-sf-open="sf-edu" aria-label="Open case.edu.pk and the education details">
+            <div class="sf-thumbnail sf-shot sf-shot--teal" {...tiltAttrs} data-sf-window="sf-edu">
+              <div class="sf-shot-bar" aria-hidden="true">
+                <i></i><i></i><i></i>
+                <span class="sf-url">case.edu.pk</span>
+                <span class="sf-expand">Expand ↗</span>
+              </div>
+              <div class="sf-site" aria-hidden="true">
+                <img src="/sites/case.jpg" alt="" loading="lazy" decoding="async" width="1440" height="4200" />
+                <div class="sf-site-caption">
+                  <span class="sf-shot-years">Class of {education.year}</span>
+                  <span class="sf-site-role">{education.degree} ({education.major})</span>
+                </div>
+              </div>
+            </div>
+          </button>
+        </div>
+        <div class="sf-details" id="sf-edu-details" data-kind="Education" data-company={education.school} data-range={`Class of ${education.year}`} data-location={education.location}
+          data-site-label="case.edu.pk" data-site-url="https://case.edu.pk/" data-site-image="/sites/case.jpg">
+          <div class="sf-details-inner">
+            <article class="sf-detail-role">
+              <h4>{education.degree}</h4>
+              <p class="sf-detail-meta">Major: {education.major} · {education.location} · {education.year}</p>
+              <ul>
+                <li>Studied at the Centre for Advanced Studies in Engineering (CASE), Islamabad; degree awarded by the University of Engineering and Technology (UET), Taxila.</li>
+                <li>CASE is now the Sir Syed CASE Institute of Technology (case.edu.pk); UET Taxila is at uettaxila.edu.pk.</li>
+              </ul>
+            </article>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Honors and awards -->
+  <section class="sf-plain sf-plain--last" id="sf-honors">
+    <div class="sf-container">
+      <header class="sf-head">
+        <h2 class="sf-section-title sf-dark">Honors &amp; Awards</h2>
+      </header>
+      <div class="sf-honors sf-bento">
+        {resume.honors.map((honor, i) => (
+          <article class={`sf-tile sf-honor ${i === 0 ? "sf-tile--red" : ""}`}>
+            <b class="sf-num" aria-hidden="true">{firstYear(honor.date)}</b>
+            <div>
+              <h3 class="sf-project-title">{honor.title}</h3>
+              <p class="sf-project-meta"><span class="sf-grad">{honor.date}</span>, {honor.issuer}</p>
+              <p class="sf-project-lead">{honor.description}</p>
+            </div>
+          </article>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <!-- Posts: pinned X posts saved at build time by scripts/fetch-posts.mjs and
+       rendered natively (X's timeline widget is rate-limited into uselessness). -->
+  <section class="sf-plain" id="sf-posts">
+    <div class="sf-container">
+      <header class="sf-head">
+        <h2 class="sf-section-title sf-dark">Posts</h2>
+        <p class="sf-head-note">Pinned on X</p>
+      </header>
+      <div class="sf-posts sf-bento">
+        <div class="sf-tile sf-tile--inv sf-posts-intro">
+          <svg class="sf-posts-x" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d={socials[0].path} /></svg>
+          <p class="sf-posts-label">On X</p>
+          <p class="sf-posts-text">What I'm testing and building, pinned on X.</p>
+          <a class="sf-cta sf-cta--hero" href={resume.twitter} target="_blank" rel="noreferrer">Follow @{twitterHandle}</a>
+        </div>
+        <div class="sf-posts-list">
+          {posts.length ? posts.map((post) => (
+            <article class="sf-thumbnail sf-tile sf-post">
+              <header class="sf-post-head">
+                <img class="sf-post-avatar" src={post.author.avatar} alt="" width="40" height="40" loading="lazy" />
+                <span class="sf-post-who">
+                  <b title={post.author.handle === twitterHandle ? resume.officialName : undefined}>{post.author.handle === twitterHandle ? resume.name : post.author.name}{post.author.verified && <svg class="sf-post-check" viewBox="0 0 24 24" width="15" height="15" aria-label="Verified"><path fill="currentColor" d="M12 1.5l2.6 2.1 3.3-.3.9 3.2 2.9 1.6-1.2 3.1 1.2 3.1-2.9 1.6-.9 3.2-3.3-.3L12 22.5l-2.6-2.1-3.3.3-.9-3.2-2.9-1.6 1.2-3.1-1.2-3.1 2.9-1.6.9-3.2 3.3.3z" /><path fill="none" stroke="var(--sf-wash)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" d="M8 12.2l2.7 2.6L16.2 9" /></svg>}</b>
+                  <span>@{post.author.handle} · {new Date(post.createdAt).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}</span>
+                </span>
+                <a class="sf-post-x" href={post.url} target="_blank" rel="noreferrer" aria-label="View on X">
+                  <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M18.9 1.2h3.7l-8 9.2L24 22.8h-7.4l-5.8-7.6-6.6 7.6H.5l8.6-9.8L0 1.2h7.6l5.2 6.9 6.1-6.9Zm-1.3 19.4h2L6.5 3.2H4.3l13.3 17.4Z" /></svg>
+                </a>
+              </header>
+              <p class="sf-post-text">{post.segments.map((seg) => seg.href ? <a href={seg.href} target="_blank" rel="noreferrer">{seg.text}</a> : seg.text)}</p>
+              {post.photos.length > 0 && (
+                <div class="sf-post-photos">
+                  {post.photos.map((ph) => <a href={post.url} target="_blank" rel="noreferrer"><img src={ph.src} alt="Screenshot attached to the post" width={ph.width} height={ph.height} loading="lazy" /></a>)}
+                </div>
+              )}
+              <footer class="sf-post-foot">
+                <span>♥ {post.likes}</span>
+                <span>↩ {post.replies}</span>
+                <a href={post.url} target="_blank" rel="noreferrer">View on X ↗</a>
+              </footer>
+            </article>
+          )) : (
+            <a class="sf-thumbnail sf-tile sf-posts-fallback" href={resume.twitter} target="_blank" rel="noreferrer">
+              <svg viewBox="0 0 24 24" width="28" height="28" fill="currentColor" aria-hidden="true"><path d="M18.9 1.2h3.7l-8 9.2L24 22.8h-7.4l-5.8-7.6-6.6 7.6H.5l8.6-9.8L0 1.2h7.6l5.2 6.9 6.1-6.9Zm-1.3 19.4h2L6.5 3.2H4.3l13.3 17.4Z" /></svg>
+              <span>Posts by @{twitterHandle} on X ↗</span>
+            </a>
+          )}
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Contact: a closing grid; the cube lands in its own tile -->
+  <section class="sf-contact" id="sf-contact">
+    <div class="sf-container">
+      <div class="sf-contact-card sf-bento">
+        <div class="sf-tile sf-t-cube sf-contact-cube">
+          <div class="sf-contact-mark" aria-hidden="true" style={`aspect-ratio: ${hqLogo.viewBox[2]} / ${hqLogo.viewBox[3]}`}><span class="sf-brand sf-brand--contact"><svg viewBox={hqLogo.viewBox.join(" ")} set:html={hqMark("c")} /></span></div>
+          <p class="sf-pal"><b data-sf-pal-name>{hqLogo.palettes[0].name}</b><span>palette</span></p>
+        </div>
+        <div class="sf-tile sf-contact-body">
+          <h2 class="sf-section-title">Contact</h2>
+          <p class="sf-contact-lede">Building something in networks, security or AI? <span class="sf-grad">Let's talk.</span></p>
+        </div>
+        <ul class="sf-contact-links">
+          {contactLinks.map((l, i) => (
+            <li>
+              <a class={`sf-tile sf-contact-link ${i === 0 ? "sf-tile--yellow" : ""}`} href={l.href} target={l.external ? "_blank" : undefined} rel={l.external ? "noreferrer" : undefined}>
+                <svg viewBox="0 0 24 24" aria-hidden="true" fill={l.icon.stroke ? "none" : "currentColor"} stroke={l.icon.stroke ? "currentColor" : "none"} stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"><path d={l.icon.d} /></svg>
+                <span><em>{l.kind}</em>{l.value}</span>
+                <b aria-hidden="true">↗</b>
+              </a>
+            </li>
+          ))}
+        </ul>
+        <p class="sf-tile sf-contact-foot"><span class="sf-flags" role="img" aria-label="Saudi Arabia, United Arab Emirates, United States, Pakistan" title="Saudi Arabia · UAE · USA · Pakistan">🇸🇦 🇦🇪 🇺🇸 🇵🇰</span></p>
+      </div>
+    </div>
+  </section>
+
+  <!-- Expanded browser: one shared window, filled from the clicked company -->
+  <dialog class="sf-browser" id="sf-browser" aria-labelledby="sf-browser-title">
+    <div class="sf-browser-bar">
+      <button type="button" class="sf-dot sf-dot--close" data-sf-close aria-label="Close"></button>
+      <i class="sf-dot"></i><i class="sf-dot"></i>
+      <div class="sf-browser-nav">
+        <button type="button" class="sf-browser-step" data-sf-step="-1" aria-label="Previous company">←</button>
+        <button type="button" class="sf-browser-step" data-sf-step="1" aria-label="Next company">→</button>
+      </div>
+      <div class="sf-browser-url">
+        <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="1" /><path d="M8 11V7a4 4 0 0 1 8 0v4" /></svg>
+        <span data-sf-b="label"></span>
+        <em class="sf-url-tag" data-sf-b="tag" hidden></em>
+      </div>
+      <a class="sf-browser-open" data-sf-b="open" target="_blank" rel="noreferrer">Visit Site ↗</a>
+      <button type="button" class="sf-browser-close" data-sf-close aria-label="Close">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
+      </button>
+    </div>
+    <div class="sf-browser-body">
+      <div class="sf-browser-page" data-sf-b="page"></div>
+      <aside class="sf-browser-exp" tabindex="-1" autofocus>
+        <p class="sf-browser-label">Experience</p>
+        <h3 class="sf-browser-title" id="sf-browser-title" data-sf-b="company"></h3>
+        <p class="sf-browser-meta" data-sf-b="meta"></p>
+        <div class="sf-browser-roles" data-sf-b="roles"></div>
+      </aside>
+    </div>
+  </dialog>
+
+  <!-- Footer -->
+  <footer class="sf-footer">
+    <div class="sf-container">
+      <p class="sf-footer-text">
+        © {year} <span title={resume.officialName}>{resume.name}</span>
+      </p>
+      <a href="#sf-top" class="sf-back-to-top" aria-label="Back to top">
+        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 15l6-6 6 6" /></svg>
+      </a>
+    </div>
+  </footer>
+
+  <script is:inline>
+    (function () {
+      var root = document.querySelector('[data-theme="simplefolio"]');
+      if (!root) return;
+      var reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+      // Appearance: dark by default, light persists once chosen.
+      var modeBtn = document.getElementById('sf-mode');
+      function syncMode() {
+        var light = root.getAttribute('data-mode') === 'light';
+        modeBtn.setAttribute('aria-pressed', String(light));
+        modeBtn.setAttribute('aria-label', light ? 'Switch to dark mode' : 'Switch to light mode');
+      }
+      if (modeBtn) {
+        syncMode();
+        modeBtn.addEventListener('click', function () {
+          var next = root.getAttribute('data-mode') === 'light' ? 'dark' : 'light';
+          root.setAttribute('data-mode', next);
+          try { localStorage.setItem('sf-mode', next); } catch (e) {}
+          syncMode();
+        });
+      }
+
+      // Layout: the other design is its own page. The choice is remembered ("sf-design"; the
+      // default page sends returning visitors to it, see Layout.astro) and the visitor lands
+      // on the section they were reading.
+      var designLink = root.querySelector('[data-sf-design]');
+      if (designLink) designLink.addEventListener('click', function () {
+        try { localStorage.setItem('sf-design', designLink.getAttribute('data-sf-design')); } catch (e) {}
+        var secs = root.querySelectorAll('section[id]'), cur = '';
+        for (var i = 0; i < secs.length; i++) if (secs[i].getBoundingClientRect().top <= window.innerHeight * 0.4) cur = secs[i].id;
+        if (cur === 'sf-earlier') cur = 'sf-experience';
+        designLink.hash = cur && cur !== 'sf-hero' ? cur : '';
+      });
+
+      // Theme (skin): the menu stays open so themes can be compared; light/dark applies to each.
+      var skinPicks = root.querySelectorAll('[data-skin-pick]');
+      function syncSkin() {
+        var cur = root.getAttribute('data-skin') || 'default';
+        Array.prototype.forEach.call(skinPicks, function (b) { b.setAttribute('aria-pressed', String(b.getAttribute('data-skin-pick') === cur)); });
+      }
+      Array.prototype.forEach.call(skinPicks, function (b) {
+        b.addEventListener('click', function () {
+          var id = b.getAttribute('data-skin-pick');
+          if (window.sfLoadSkinFont) window.sfLoadSkinFont(id);
+          if (id === 'default') root.removeAttribute('data-skin'); else root.setAttribute('data-skin', id);
+          try { localStorage.setItem('sf-skin', id); } catch (e) {}
+          syncSkin();
+        });
+      });
+      syncSkin();
+
+      // Tilt with glare (stands in for vanilla-tilt: max 4deg, glare 0.5).
+      var fine = window.matchMedia && window.matchMedia('(hover: hover) and (pointer: fine)').matches;
+      if (fine && !reduced) {
+        Array.prototype.forEach.call(root.querySelectorAll('[data-sf-tilt]'), function (el) {
+          var max = 4, glareMax = root.getAttribute('data-mode') === 'light' ? 0.5 : 0.18, raf = 0;
+          var wrap = document.createElement('div');
+          wrap.className = 'sf-glare-wrap';
+          wrap.setAttribute('aria-hidden', 'true');
+          var glare = document.createElement('div');
+          glare.className = 'sf-glare';
+          wrap.appendChild(glare);
+          el.appendChild(wrap);
+          el.addEventListener('mouseenter', function () { el.classList.add('sf-tilting'); });
+          el.addEventListener('mousemove', function (e) {
+            if (raf) cancelAnimationFrame(raf);
+            raf = requestAnimationFrame(function () {
+              var r = el.getBoundingClientRect();
+              var px = Math.min(Math.max((e.clientX - r.left) / r.width, 0), 1);
+              var py = Math.min(Math.max((e.clientY - r.top) / r.height, 0), 1);
+              var tiltX = (max / 2 - px * max).toFixed(2);
+              var tiltY = (py * max - max / 2).toFixed(2);
+              var angle = Math.atan2(e.clientX - (r.left + r.width / 2), -(e.clientY - (r.top + r.height / 2))) * (180 / Math.PI);
+              el.style.transform = 'perspective(1000px) rotateX(' + tiltY + 'deg) rotateY(' + tiltX + 'deg) scale3d(1,1,1)';
+              glare.style.transform = 'rotate(' + angle + 'deg) translate(-50%, -50%)';
+              glare.style.opacity = String(py * glareMax);
+            });
+          });
+          el.addEventListener('mouseleave', function () {
+            if (raf) cancelAnimationFrame(raf);
+            el.classList.remove('sf-tilting');
+            el.style.transform = 'perspective(1000px) rotateX(0deg) rotateY(0deg)';
+            glare.style.opacity = '0';
+            // Once it has settled, hand the transform back to the stylesheet (hover lift, step-back).
+            setTimeout(function () { if (!el.classList.contains('sf-tilting')) el.style.transform = ''; }, 520);
+          });
+        });
+      }
+
+      // Top bar: comes in over the first 45% of a screen of scrolling (--sf-bar is the progress,
+      // .sf-docked marks it fully in). The HQ mark does not travel: it is drawn where it belongs,
+      // in the hero, in the bar and in the contact section.
+      var topbar = root.querySelector('.sf-topbar');
+      if (topbar) {
+        var barTick = false, lastT = -1;
+        // Clamp to 0..1 then smoothstep (reduced motion: jump at the midpoint).
+        var ease = function (v) { v = Math.min(Math.max(v, 0), 1); return reduced ? (v > 0.5 ? 1 : 0) : v * v * (3 - 2 * v); };
+        var placeBar = function () {
+          barTick = false;
+          var t = ease(window.scrollY / (window.innerHeight * 0.45));
+          if (t === lastT) return;
+          lastT = t;
+          topbar.style.setProperty('--sf-bar', t.toFixed(3));
+          root.classList.toggle('sf-docked', t >= 0.999);
+        };
+        var queueBar = function () { if (!barTick) { barTick = true; requestAnimationFrame(placeBar); } };
+        window.addEventListener('scroll', queueBar, { passive: true });
+        window.addEventListener('resize', queueBar);
+        var motionQuery = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)');
+        if (motionQuery && motionQuery.addEventListener) motionQuery.addEventListener('change', function () {
+          reduced = motionQuery.matches;
+          lastT = -1; queueBar();
+        });
+        placeBar();
+      }
+      // Liquid glass lens: in Chromium each capsule's rim bends the page behind it (an SVG
+      // displacement map on the backdrop). Other engines accept the filter but draw nothing, so
+      // this is gated on the engine, not on @supports. A map is a rounded-rectangle bevel the size
+      // of its capsule: neutral grey through the middle, pushing samples toward the centre near
+      // the rim (red is the x shift, green the y shift). Redrawn when a capsule changes size.
+      var uaData = navigator.userAgentData;
+      // userAgentData exists only on secure pages; the UA string covers plain-http previews (iOS Chrome says CriOS, not Chrome/).
+      var chromium = uaData && uaData.brands ? uaData.brands.some(function (b) { return b.brand === 'Chromium'; }) : /\bChrome\//.test(navigator.userAgent);
+      if (chromium && window.ResizeObserver) {
+        var lensKeys = {}, lensTimer = 0;
+        var drawLens = function (el, key) {
+          var map = document.getElementById('sf-lens-map-' + key), w = el.offsetWidth, h = el.offsetHeight;
+          if (!map || !w || !h) return;
+          var r = Math.min(parseFloat(getComputedStyle(el).borderTopLeftRadius) || 0, h / 2), sig = w + 'x' + h + 'r' + Math.round(r);
+          if (lensKeys[key] === sig) return;
+          lensKeys[key] = sig;
+          var bezel = Math.min(h * 0.42, 24);
+          var canvas = document.createElement('canvas');
+          canvas.width = w; canvas.height = h;
+          var ctx = canvas.getContext('2d'), img = ctx.createImageData(w, h), px = img.data;
+          // Signed distance to the capsule's outline: negative inside.
+          var sdf = function (x, y) {
+            var qx = Math.abs(x - w / 2) - (w / 2 - r), qy = Math.abs(y - h / 2) - (h / 2 - r);
+            return Math.hypot(Math.max(qx, 0), Math.max(qy, 0)) + Math.min(Math.max(qx, qy), 0) - r;
+          };
+          for (var y = 0; y < h; y++) for (var x = 0; x < w; x++) {
+            var cx = x + 0.5, cy = y + 0.5, inset = -sdf(cx, cy), dx = 0, dy = 0;
+            if (inset < bezel) {
+              var nx = sdf(cx + 1, cy) - sdf(cx - 1, cy), ny = sdf(cx, cy + 1) - sdf(cx, cy - 1), len = Math.hypot(nx, ny) || 1;
+              var t = Math.min(1, 1 - inset / bezel), bend = t * t;
+              dx = -nx / len * bend; dy = -ny / len * bend;
+            }
+            var i = (y * w + x) * 4;
+            px[i] = 128 + dx * 127; px[i + 1] = 128 + dy * 127; px[i + 2] = 128; px[i + 3] = 255;
+          }
+          ctx.putImageData(img, 0, 0);
+          map.setAttribute('width', w); map.setAttribute('height', h); map.setAttribute('href', canvas.toDataURL());
+        };
+        var lensEls = [[topbar, 'bar'], [root.querySelector('.sf-tools'), 'tools']].filter(function (e) { return e[0]; });
+        var drawLenses = function () { lensEls.forEach(function (e) { drawLens(e[0], e[1]); }); root.classList.add('sf-lens'); };
+        var lensWatch = new ResizeObserver(function () { clearTimeout(lensTimer); lensTimer = setTimeout(drawLenses, 120); });
+        lensEls.forEach(function (e) { lensWatch.observe(e[0]); });
+        // The tools change shape (tile to capsule) as the bar comes in.
+        new MutationObserver(function () { clearTimeout(lensTimer); lensTimer = setTimeout(drawLenses, 340); }).observe(root, { attributes: true, attributeFilter: ['class'] });
+        drawLenses();
+      }
+      // On its hero tile the cube leans toward the pointer.
+      var heroMark = root.querySelector('.sf-brand--hero'), cubeTile = heroMark && heroMark.closest('.sf-tile');
+      if (cubeTile && !reduced && window.matchMedia('(hover: hover) and (pointer: fine)').matches) {
+        cubeTile.addEventListener('pointermove', function (e) {
+          var r = cubeTile.getBoundingClientRect();
+          var px = Math.min(Math.max((e.clientX - r.left) / r.width, 0), 1) - 0.5, py = Math.min(Math.max((e.clientY - r.top) / r.height, 0), 1) - 0.5;
+          heroMark.style.setProperty('--lean-x', (py * -22).toFixed(1) + 'deg');
+          heroMark.style.setProperty('--lean-y', (px * 26).toFixed(1) + 'deg');
+        });
+        cubeTile.addEventListener('pointerleave', function () { heroMark.style.removeProperty('--lean-x'); heroMark.style.removeProperty('--lean-y'); });
+      }
+      // The first screen's tiles fly in at page load (.sf-assemble); afterwards the hover transitions take over.
+      if (root.classList.contains('sf-assemble')) setTimeout(function () { root.classList.remove('sf-assemble'); }, 1700);
+
+      // HQ mark: step through every palette (logo colours via CSS variables; the favicon is a
+      // fixed red and yellow HQ). Light mode uses the darkened set. Every 5s; paused when
+      // hidden; reduced motion stays on the first palette.
+      var marks = root.querySelectorAll('.sf-brand');
+      if (marks.length) {
+        var markTitle = function (name) { Array.prototype.forEach.call(marks, function (m) { if (name) m.title = name; else m.removeAttribute('title'); }); };
+        var pals = JSON.parse(root.getAttribute('data-hq-palettes') || '[]');
+        var palIdx = 0;
+        // Only Default (no data-skin) cycles; every skin colours the mark and page accents in skins.css.
+        function cycling() { return !root.hasAttribute('data-skin'); }
+        function paint() {
+          if (!cycling()) {
+            ['h', 'q'].forEach(function (key) { root.style.removeProperty('--pd-' + key); root.style.removeProperty('--pl-' + key); });
+            ['--sf-primary', '--sf-accent', '--sf-on-primary', '--sf-on-accent'].forEach(function (v) { root.style.removeProperty(v); });
+            root.removeAttribute('data-hq-pal');
+            markTitle('');
+            return;
+          }
+          var pal = pals[palIdx], set = pal[root.getAttribute('data-mode') === 'light' ? 'light' : 'dark'];
+          // Both sets go on the root (--pd-* bright, --pl-* darkened); the stylesheet picks one
+          // for each copy of the mark, and gives the cube's tile its colour from data-hq-pal.
+          ['h', 'q'].forEach(function (key) {
+            if (pal.dark[key]) root.style.setProperty('--pd-' + key, pal.dark[key]); else root.style.removeProperty('--pd-' + key);
+            if (pal.light[key]) root.style.setProperty('--pl-' + key, pal.light[key]); else root.style.removeProperty('--pl-' + key);
+          });
+          root.setAttribute('data-hq-pal', pal.name);
+          Array.prototype.forEach.call(palNames, function (el) { el.textContent = pal.name; });
+          Array.prototype.forEach.call(palDots, function (dot, i) { dot.setAttribute('aria-pressed', String(i === palIdx)); });
+          // The page accents follow the mark: primary takes the H colour, accent the Q colour
+          // (falling back to the dot colours, then to the theme's own blue and green).
+          var prim = set.h || set.hd, acc = set.q || set.qd;
+          // Text set on an accent takes black or white, whichever reads better on it.
+          [['--sf-primary', '--sf-on-primary', prim], ['--sf-accent', '--sf-on-accent', acc]].forEach(function (r) {
+            if (r[2]) { root.style.setProperty(r[0], r[2]); root.style.setProperty(r[1], luminance(r[2]) > 0.179 ? '#0B0B0D' : '#FFFFFF'); }
+            else { root.style.removeProperty(r[0]); root.style.removeProperty(r[1]); }
+          });
+          markTitle(pal.name);
+        }
+        function luminance(hex) {
+          var n = parseInt(hex.slice(1), 16);
+          var c = [n >> 16 & 255, n >> 8 & 255, n & 255].map(function (v) { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); });
+          return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+        }
+        var palNames = root.querySelectorAll('[data-sf-pal-name]'), palDots = root.querySelectorAll('[data-sf-pal]');
+        paint();
+        new MutationObserver(paint).observe(root, { attributes: true, attributeFilter: ['data-mode', 'data-skin'] });
+        // The dots under the cube pick a palette; the cycle carries on from it.
+        var palTimer = 0;
+        function cycle() {
+          clearInterval(palTimer);
+          if (!reduced && pals.length > 1) palTimer = setInterval(function () { if (document.hidden || !cycling()) return; palIdx = (palIdx + 1) % pals.length; paint(); }, 5000);
+        }
+        Array.prototype.forEach.call(palDots, function (dot) {
+          dot.addEventListener('click', function () { palIdx = parseInt(dot.getAttribute('data-sf-pal'), 10) || 0; paint(); cycle(); });
+        });
+        cycle();
+      }
+
+
+      // Bar section label: once a section heading scrolls under the bar, its number and
+      // title appear after the separator; a change rolls the old label up and the new one in.
+      var titles = Array.prototype.slice.call(root.querySelectorAll('.sf-section-title'));
+      var secBox = root.querySelector('[data-sf-sec]');
+      if (titles.length && secBox) {
+        var roll = secBox.querySelector('.sf-topbar-roll'), secLabel = '', secTick = false;
+        function label(t) { return String(titles.indexOf(t) + 1).padStart(2, '0') + ' ' + t.textContent.trim(); }
+        function rollItem(text, cls) {
+          var el = document.createElement('span');
+          el.className = 'sf-roll-item ' + cls;
+          var num = document.createElement('b'); num.textContent = text.slice(0, 2);
+          el.appendChild(num); el.appendChild(document.createTextNode(text.slice(2)));
+          return el;
+        }
+        // Invisible copies of every label hold the slot at the widest one, so the bar's
+        // mark | name | section group keeps one width and stays centred as labels change.
+        titles.forEach(function (t) { var g = rollItem(label(t), 'sf-roll-ghost'); g.setAttribute('aria-hidden', 'true'); roll.appendChild(g); });
+        function setLabel(text) {
+          if (text === secLabel) return;
+          secLabel = text;
+          secBox.classList.toggle('sf-topbar-sec--on', !!text);
+          Array.prototype.forEach.call(roll.querySelectorAll('.sf-roll-item:not(.sf-roll-ghost)'), function (old) {
+            old.classList.add('sf-roll-out');
+            setTimeout(function () { old.remove(); }, 450);
+          });
+          if (!text) return;
+          var el = rollItem(text, 'sf-roll-in');
+          roll.appendChild(el);
+          void el.offsetWidth;
+          el.classList.remove('sf-roll-in');
+        }
+        function pickSection() {
+          secTick = false;
+          var bar = root.querySelector('.sf-topbar').getBoundingClientRect().bottom + 12, active = null;
+          // A section is current once its block reaches the bar (the About heading is held in
+          // place during the About pause, so its own position never gets there).
+          titles.forEach(function (t) { var sec = t.closest('section') || t; if (sec.getBoundingClientRect().top < bar) active = t; });
+          setLabel(active ? label(active) : '');
+          // The heading now shown in the bar fades out of the page so it isn't shown twice.
+          // Phones hide the bar's section label, so there the heading stays on the page.
+          var shown = secBox.offsetParent !== null;
+          titles.forEach(function (t) { t.classList.toggle('sf-title-docked', shown && t === active); });
+        }
+        window.addEventListener('scroll', function () { if (!secTick) { secTick = true; requestAnimationFrame(pickSection); } }, { passive: true });
+        pickSection();
+      }
+
+      // Expanded browser: clicking a company's window opens one shared dialog
+      // showing its website and the full experience. Arrow keys step between
+      // companies. Uses a view transition from the card when supported.
+      var dlg = document.getElementById('sf-browser');
+      var panels = Array.prototype.slice.call(root.querySelectorAll('.sf-details'));
+      var current = -1;
+      function part(name) { return dlg.querySelector('[data-sf-b="' + name + '"]'); }
+      function fill(i) {
+        var d = panels[i];
+        current = i;
+        part('label').textContent = d.dataset.siteLabel || '';
+        var tag = part('tag');
+        var tagText = d.dataset.siteTag || (d.dataset.siteArchived ? 'Archived ' + d.dataset.siteArchived : (d.dataset.siteImage ? '' : 'Offline'));
+        tag.textContent = tagText;
+        tag.hidden = !tagText;
+        var open = part('open');
+        if (d.dataset.siteUrl) { open.href = d.dataset.siteUrl; open.hidden = false; } else { open.removeAttribute('href'); open.hidden = true; }
+        var page = part('page');
+        page.textContent = '';
+        page.scrollTop = 0;
+        if (d.dataset.siteImage) {
+          var img = document.createElement('img');
+          img.src = d.dataset.siteImage;
+          img.alt = 'Screenshot of ' + d.dataset.siteLabel;
+          page.appendChild(img);
+        } else {
+          var off = document.createElement('div');
+          off.className = 'sf-browser-offline';
+          var initial = document.createElement('span');
+          initial.textContent = d.dataset.company.charAt(0);
+          var message = document.createElement('p');
+          message.textContent = d.dataset.sitePlaceholder || 'This site is no longer online.';
+          off.append(initial, message);
+          page.appendChild(off);
+        }
+        dlg.querySelector('.sf-browser-label').textContent = d.dataset.kind || 'Experience';
+        part('company').textContent = d.dataset.company;
+        part('meta').textContent = d.dataset.range + ' · ' + d.dataset.location;
+        var roles = part('roles');
+        roles.textContent = '';
+        roles.appendChild(d.querySelector('.sf-details-inner').cloneNode(true));
+        dlg.querySelector('.sf-browser-exp').scrollTop = 0;
+        dlg.querySelector('[data-sf-step="-1"]').disabled = i === 0;
+        dlg.querySelector('[data-sf-step="1"]').disabled = i === panels.length - 1;
+      }
+      function windowFor(i) { return root.querySelector('[data-sf-window="' + panels[i].id.replace(/-details$/, '') + '"]'); }
+      function transition(src, fn) {
+        if (!document.startViewTransition || reduced || !src) { fn(); return; }
+        src.style.viewTransitionName = 'sf-browser';
+        var t = document.startViewTransition(function () { src.style.viewTransitionName = ''; fn(); });
+        t.finished.then(function () { src.style.viewTransitionName = ''; });
+      }
+      function openAt(i) {
+        var src = windowFor(i);
+        transition(src, function () { fill(i); dlg.showModal(); });
+      }
+      function closeDlg() {
+        if (!dlg.open) return;
+        var src = windowFor(current);
+        function done() {
+          dlg.close();
+          // Land on the company last shown, which may differ from the one opened.
+          var row = src && src.closest('.sf-project, .sf-proj, .sf-career-entry');
+          if (row) row.scrollIntoView({ block: 'center', behavior: 'instant' });
+        }
+        if (!document.startViewTransition || reduced || !src) { done(); return; }
+        dlg.style.viewTransitionName = 'sf-browser';
+        var t = document.startViewTransition(function () { dlg.style.viewTransitionName = ''; done(); src.style.viewTransitionName = 'sf-browser'; });
+        t.finished.then(function () { src.style.viewTransitionName = ''; });
+      }
+      if (dlg) {
+        Array.prototype.forEach.call(root.querySelectorAll('[data-sf-open]'), function (btn) {
+          btn.addEventListener('click', function () {
+            var i = panels.findIndex(function (d) { return d.id === btn.getAttribute('data-sf-open') + '-details'; });
+            if (i >= 0) openAt(i);
+          });
+        });
+        Array.prototype.forEach.call(dlg.querySelectorAll('[data-sf-close]'), function (b) { b.addEventListener('click', closeDlg); });
+        Array.prototype.forEach.call(dlg.querySelectorAll('[data-sf-step]'), function (b) {
+          b.addEventListener('click', function () {
+            var n = current + parseInt(b.getAttribute('data-sf-step'), 10);
+            if (n >= 0 && n < panels.length) fill(n);
+          });
+        });
+        dlg.addEventListener('cancel', function (e) { e.preventDefault(); closeDlg(); });
+        dlg.addEventListener('click', function (e) { if (e.target === dlg) closeDlg(); });
+        dlg.addEventListener('keydown', function (e) {
+          if (e.key === 'ArrowRight' && current < panels.length - 1) { e.preventDefault(); fill(current + 1); }
+          else if (e.key === 'ArrowLeft' && current > 0) { e.preventDefault(); fill(current - 1); }
+        });
+      }
+
+      // Saved PDFs take the document title as their file name.
+      var pageTitle = document.title;
+      window.addEventListener('beforeprint', function () { document.title = root.getAttribute('data-cv-title'); });
+      window.addEventListener('afterprint', function () { document.title = pageTitle; });
+      // Portrait: a liquid-glass lens springs after the pointer, magnifying the photo under it
+      // and stretching along its motion; it grows in on enter and shrinks away on leave.
+      var portrait = root.querySelector('[data-sf-portrait]');
+      if (portrait && !reduced && window.matchMedia('(hover: hover)').matches) {
+        var lens = portrait.querySelector('.sf-lens'), lensView = lens.querySelector('.sf-lens-view'), photo = portrait.querySelector('img');
+        var MAG = 1.4, PAD = 12, lx = 0, ly = 0, tx = 0, ty = 0, vx = 0, vy = 0, grow = 0, over = false, lensRaf = 0;
+        var lensStep = function () {
+          vx = (vx + (tx - lx) * 0.16) * 0.74; vy = (vy + (ty - ly) * 0.16) * 0.74;
+          lx += vx; ly += vy;
+          grow += ((over ? 1 : 0) - grow) * 0.16;
+          var speed = Math.min(Math.hypot(vx, vy) / 28, 1), ang = Math.atan2(vy, vx);
+          lens.style.transform = 'translate(' + lx.toFixed(1) + 'px,' + ly.toFixed(1) + 'px) rotate(' + ang.toFixed(3) + 'rad) scale(' +
+            (grow * (1 + speed * 0.38)).toFixed(3) + ',' + (grow * (1 - speed * 0.22)).toFixed(3) + ')';
+          // The photo as object-fit: cover lays it out, magnified so the point under the
+          // pointer sits at the lens centre.
+          var W = portrait.clientWidth, H = portrait.clientHeight, nw = photo.naturalWidth || W, nh = photo.naturalHeight || H;
+          var c = Math.max(W / nw, H / nh), dw = nw * c, dh = nh * c, ox = (W - dw) * 0.5, oy = (H - dh) * 0.12;
+          var mid = lens.offsetWidth / 2 + PAD;
+          lensView.style.backgroundSize = (dw * MAG).toFixed(1) + 'px ' + (dh * MAG).toFixed(1) + 'px';
+          lensView.style.backgroundPosition = (mid - (lx - ox) * MAG).toFixed(1) + 'px ' + (mid - (ly - oy) * MAG).toFixed(1) + 'px';
+          lensView.style.transform = 'rotate(' + (-ang).toFixed(3) + 'rad)';
+          if (over || grow > 0.01) lensRaf = requestAnimationFrame(lensStep);
+          else { lensRaf = 0; lens.style.transform = 'scale(0)'; }
+        };
+        var lensAim = function (e) { var r = portrait.getBoundingClientRect(); tx = e.clientX - r.left; ty = e.clientY - r.top; };
+        portrait.addEventListener('pointerenter', function (e) {
+          lensAim(e); if (grow < 0.05) { lx = tx; ly = ty; vx = vy = 0; }
+          over = true; if (!lensRaf) lensRaf = requestAnimationFrame(lensStep);
+        });
+        portrait.addEventListener('pointermove', lensAim);
+        portrait.addEventListener('pointerleave', function () { over = false; if (!lensRaf) lensRaf = requestAnimationFrame(lensStep); });
+      }
+
+      // GitHub heatmap: the cells swell around the pointer and the grid bends away from it,
+      // like stretching a mesh. Centres come from offsets (unaffected by the transforms);
+      // one rAF per pointer move; cells far from the pointer are left alone.
+      var ghGrid = root.querySelector('.sf-gh-grid');
+      if (ghGrid && !reduced && window.matchMedia('(hover: hover)').matches) {
+        var ghCells = Array.prototype.slice.call(ghGrid.children), ghCentres = [], ghX = 0, ghY = 0, ghRaf = 0;
+        var ghMeasure = function () {
+          // Relative to the grid whichever box the offsets are measured from.
+          var own = ghCells[0].offsetParent === ghGrid, ox = own ? 0 : ghGrid.offsetLeft, oy = own ? 0 : ghGrid.offsetTop;
+          ghCentres = ghCells.map(function (c) { return [c.offsetLeft - ox + c.offsetWidth / 2, c.offsetTop - oy + c.offsetHeight / 2]; });
+        };
+        var ghFrame = function () {
+          ghRaf = 0;
+          var radius = ghCells[0].offsetWidth * 3.2, twoR2 = 2 * radius * radius;
+          ghCells.forEach(function (c, i) {
+            var dx = ghCentres[i][0] - ghX, dy = ghCentres[i][1] - ghY, d2 = dx * dx + dy * dy;
+            var g = Math.exp(-d2 / twoR2);
+            if (g < 0.02) { if (c.style.transform) { c.style.transform = ''; c.style.zIndex = ''; } return; }
+            var d = Math.sqrt(d2) || 1, push = g * radius * 0.28;
+            c.style.transform = 'translate(' + (dx / d * push).toFixed(1) + 'px,' + (dy / d * push).toFixed(1) + 'px) scale(' + (1 + g).toFixed(3) + ')';
+            c.style.zIndex = String(Math.round(g * 10));
+          });
+        };
+        ghGrid.addEventListener('pointerenter', ghMeasure);
+        ghGrid.addEventListener('pointermove', function (e) {
+          var r = ghGrid.getBoundingClientRect();
+          ghX = e.clientX - r.left; ghY = e.clientY - r.top;
+          if (!ghRaf) ghRaf = requestAnimationFrame(ghFrame);
+        });
+        ghGrid.addEventListener('pointerleave', function () {
+          if (ghRaf) { cancelAnimationFrame(ghRaf); ghRaf = 0; }
+          ghCells.forEach(function (c) { c.style.transform = ''; c.style.zIndex = ''; });
+        });
+        window.addEventListener('resize', ghMeasure);
+      }
+
+      Array.prototype.forEach.call(root.querySelectorAll('.sf-print'), function (b) {
+        b.addEventListener('click', function () { window.print(); });
+      });
+
+      // Example questions under the prompt: a click asks it, as if typed and sent.
+      var askInput = root.querySelector('.sf-ask-input'), askForm = root.querySelector('.sf-ask-form');
+      Array.prototype.forEach.call(root.querySelectorAll('[data-sf-q]'), function (b) {
+        b.addEventListener('click', function () {
+          if (!askInput || !askForm) return;
+          askInput.value = b.getAttribute('data-sf-q');
+          askInput.dispatchEvent(new Event('input', { bubbles: true }));
+          askForm.requestSubmit();
+        });
+      });
+    })();
+  </script>
+</div>
+
+<style is:global>
+  /* Page chrome follows the mode so overscroll and the scrollbar match */
+  html:has([data-theme="simplefolio"]) { scroll-behavior: smooth; background: #0B0B0D; color-scheme: dark; scrollbar-color: #32323B #0B0B0D; }
+  html:has([data-theme="simplefolio"]) body { background: #0B0B0D; color: #F6F5F0; transition: none; }
+  html:has([data-theme="simplefolio"][data-mode="light"]) { background: #E7E5DE; color-scheme: light; scrollbar-color: #C6C3B9 #E7E5DE; }
+  html:has([data-theme="simplefolio"][data-mode="light"]) body { background: #E7E5DE; color: #0D0D0F; }
+
+  /* Roles (names shared with the skins): paper is the ground behind the tiles, wash is a
+     neutral tile, display a well inside a tile; rule, ash, graphite, ink as before. */
+  [data-theme="simplefolio"] {
+    --sf-paper: #0B0B0D;
+    --sf-wash: #1B1B20;
+    --sf-display: #121216;
+    --sf-rule: #34343D;
+    --sf-ash: #A6A6B0;
+    --sf-graphite: #D0D0D7;
+    --sf-ink: #F6F5F0;
+    --sf-in: #19AF68;
+    --sf-out: #2A5BD7;
+    /* Shown with the Mono palette; every other palette sets these from the cube's colours */
+    --sf-primary: #5B8CFF;
+    --sf-accent: #19AF68;
+    --sf-on-primary: var(--sf-paper);
+    --sf-dot: rgba(255, 255, 255, 0.07);
+    --sf-glass: #1B1B20;
+    --sf-glass-strong: #26262D;
+    --sf-shadow: 0 30px 70px rgba(0, 0, 0, 0.4);
+
+    /* Aliases the layout rules use */
+    --sf-secondary: var(--sf-primary);
+    --sf-gradient: linear-gradient(var(--sf-accent), var(--sf-accent));
+    --sf-on-accent: var(--sf-paper);
+    --sf-bg: var(--sf-paper);
+    --sf-text: var(--sf-graphite);
+    --sf-muted: var(--sf-ash);
+    --sf-glass-border: var(--sf-rule);
+    --sf-tag: color-mix(in srgb, var(--sf-accent) 14%, transparent);
+    --sf-tag-ink: var(--sf-accent);
+    --sf-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+    --sf-display-font: var(--sf-head, "Bricolage Grotesque", "Onest", system-ui, sans-serif);
+
+    /* Bento: tile geometry and the colour blocks, all taken from the cube's palettes */
+    --sf-pad: 16px;
+    --sf-gap: 14px;
+    --sf-r: 28px;
+    --sf-tools-h: 52px;
+    --c-red: #E3001B; --c-red-ink: #FFFFFF;
+    --c-yellow: #F7B500; --c-yellow-ink: #17120A;
+    --c-blue: #2A5BD7; --c-blue-ink: #FFFFFF;
+    --c-green: #19AF68; --c-green-ink: #05160D;
+    --c-magenta: #E0068C; --c-magenta-ink: #FFFFFF;
+    --c-teal: #00A99D; --c-teal-ink: #031B19;
+    --c-orange: #F04E23; --c-orange-ink: #1B0903;
+    --c-clay: #C48A7C; --c-clay-ink: #1D100C;
+    --c-inv: var(--sf-ink); --c-inv-ink: var(--sf-paper);
+    /* The cube's tile: a neutral tile unless a palette gives it a colour (Default only, below) */
+    --stage: var(--sf-wash); --stage-ink: var(--sf-ink);
+
+    position: relative;
+    font-family: var(--sf-font, "Onest", system-ui, -apple-system, sans-serif);
+    font-size: 16px;
+    line-height: 1.5;
+    text-align: left;
+    color: var(--sf-text);
+    background: var(--sf-bg);
+    overflow-x: clip;
+    isolation: isolate;
+    -webkit-font-smoothing: antialiased;
+    transition: background-color 0.3s ease, color 0.3s ease;
+  }
+  [data-theme="simplefolio"][data-mode="light"] {
+    --sf-paper: #E7E5DE;
+    --sf-wash: #FFFFFF;
+    --sf-display: #F3F2ED;
+    --sf-rule: #D8D5CB;
+    --sf-ash: #66645D;
+    --sf-graphite: #44423C;
+    --sf-ink: #0D0D0F;
+    --sf-in: #0E7A47;
+    --sf-out: #1F4FD8;
+    --sf-primary: #1F4FD8;
+    --sf-accent: #0E7A47;
+    --sf-on-primary: #FFFFFF;
+    --sf-dot: rgba(0, 0, 0, 0.09);
+    --sf-glass: #FFFFFF;
+    --sf-glass-strong: #F3F2ED;
+    --sf-shadow: 0 30px 70px rgba(0, 0, 0, 0.12);
+  }
+  /* Skins bring two colours, not eight: their primary and accent stand in for the blocks */
+  [data-theme="simplefolio"][data-skin] {
+    --sf-r: max(var(--sf-radius, 0px), 0px);
+    --c-red: var(--sf-primary); --c-red-ink: var(--sf-paper);
+    --c-blue: var(--sf-primary); --c-blue-ink: var(--sf-paper);
+    --c-magenta: var(--sf-primary); --c-magenta-ink: var(--sf-paper);
+    --c-yellow: var(--sf-accent); --c-yellow-ink: var(--sf-paper);
+    --c-green: var(--sf-accent); --c-green-ink: var(--sf-paper);
+    --c-teal: var(--sf-accent); --c-teal-ink: var(--sf-paper);
+    --c-orange: var(--sf-accent); --c-orange-ink: var(--sf-paper);
+    --c-clay: var(--sf-glass-strong); --c-clay-ink: var(--sf-ink);
+  }
+  [data-theme="simplefolio"] *, [data-theme="simplefolio"] *::before, [data-theme="simplefolio"] *::after { box-sizing: border-box; }
+  [data-theme="simplefolio"] p { margin: 0 0 16px; font-size: 16px; }
+  [data-theme="simplefolio"] a { text-decoration: none; color: inherit; }
+  [data-theme="simplefolio"] h1 { font-weight: 800; }
+  [data-theme="simplefolio"] > section, [data-theme="simplefolio"] > footer { position: relative; z-index: 1; }
+
+  /* The ground: quiet, a faint dot grid, so the tiles carry the colour */
+  [data-theme="simplefolio"] .sf-ambient {
+    position: fixed; inset: 0; z-index: 0; pointer-events: none;
+    background-image: radial-gradient(var(--sf-dot) 1px, transparent 1.3px);
+    background-size: 22px 22px;
+  }
+
+  /* ---- Tiles. One solid block per piece of content: a 12-column grid, tight gaps, big radius.
+     A tile is neutral unless a colour class gives it a block colour; inside a coloured tile the
+     roles (ink, rule, accents) are re-pointed so buttons, bullets and links follow the tile. */
+  [data-theme="simplefolio"] .sf-bento { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: var(--sf-gap); }
+  [data-theme="simplefolio"] .sf-tile {
+    --t-bg: var(--sf-wash); --t-ink: var(--sf-ink);
+    position: relative; min-width: 0; margin: 0; overflow: hidden; border-radius: var(--sf-r); justify-self: stretch;
+    background-color: var(--t-bg); color: var(--t-ink);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.07), inset 0 -1px 0 rgba(0, 0, 0, 0.18);
+  }
+  [data-theme="simplefolio"][data-mode="light"] .sf-tile { box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.5), inset 0 -1px 0 rgba(0, 0, 0, 0.07), 0 1px 2px rgba(20, 18, 10, 0.06), 0 14px 30px -22px rgba(20, 18, 10, 0.35); }
+  [data-theme="simplefolio"] .sf-tile--red { --t-bg: var(--c-red); --t-ink: var(--c-red-ink); }
+  [data-theme="simplefolio"] .sf-tile--yellow { --t-bg: var(--c-yellow); --t-ink: var(--c-yellow-ink); }
+  [data-theme="simplefolio"] .sf-tile--blue { --t-bg: var(--c-blue); --t-ink: var(--c-blue-ink); }
+  [data-theme="simplefolio"] .sf-tile--green { --t-bg: var(--c-green); --t-ink: var(--c-green-ink); }
+  [data-theme="simplefolio"] .sf-tile--magenta { --t-bg: var(--c-magenta); --t-ink: var(--c-magenta-ink); }
+  [data-theme="simplefolio"] .sf-tile--teal { --t-bg: var(--c-teal); --t-ink: var(--c-teal-ink); }
+  [data-theme="simplefolio"] .sf-tile--orange { --t-bg: var(--c-orange); --t-ink: var(--c-orange-ink); }
+  [data-theme="simplefolio"] .sf-tile--clay { --t-bg: var(--c-clay); --t-ink: var(--c-clay-ink); }
+  [data-theme="simplefolio"] .sf-tile--inv { --t-bg: var(--c-inv); --t-ink: var(--c-inv-ink); }
+  [data-theme="simplefolio"] .sf-tile[class*="sf-tile--"] {
+    --sf-ink: var(--t-ink); --sf-graphite: var(--t-ink); --sf-paper: var(--t-bg);
+    --sf-ash: var(--t-ink);
+    --sf-rule: color-mix(in srgb, var(--t-ink) 28%, var(--t-bg));
+    --sf-display: color-mix(in srgb, var(--t-ink) 12%, var(--t-bg));
+    --sf-glass: color-mix(in srgb, var(--t-ink) 10%, var(--t-bg));
+    --sf-glass-strong: color-mix(in srgb, var(--t-ink) 16%, var(--t-bg));
+    --sf-primary: var(--t-ink); --sf-accent: var(--t-ink); --sf-secondary: var(--t-ink);
+    --sf-on-primary: var(--t-bg); --sf-on-accent: var(--t-bg);
+    --sf-text: var(--t-ink); --sf-muted: var(--sf-ash);
+    --sf-tag: var(--t-ink); --sf-tag-ink: var(--t-bg);
+  }
+  /* Secondary text on a colour block keeps the full ink (size and weight carry the hierarchy,
+     so contrast holds on red and magenta); the inverted tile has room to soften it. */
+  [data-theme="simplefolio"] .sf-tile.sf-tile--inv { --sf-ash: color-mix(in srgb, var(--t-ink) 74%, var(--t-bg)); --sf-muted: var(--sf-ash); }
+  /* A tile that links to a lower section lifts under the pointer; its corner badge points there */
+  [data-theme="simplefolio"] a.sf-tile { display: block; transition: transform 0.3s cubic-bezier(0.2, 0.8, 0.2, 1), opacity 0.35s ease, filter 0.35s ease; }
+  [data-theme="simplefolio"] a.sf-tile:hover { transform: translateY(-4px); }
+  [data-theme="simplefolio"] a.sf-tile:focus-visible, [data-theme="simplefolio"] .sf-tile :is(a, button):focus-visible { outline: 3px solid var(--sf-ink); outline-offset: 3px; }
+  /* A tile's own ring is drawn on the ground, so it takes the page ink, not the tile's */
+  [data-theme="simplefolio"] a.sf-tile:focus-visible { outline-color: var(--c-inv); }
+  [data-theme="simplefolio"] .sf-go {
+    position: absolute; top: 14px; right: 14px; display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%;
+    background: var(--t-ink); color: var(--t-bg); transition: transform 0.3s cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+  [data-theme="simplefolio"] .sf-go svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+  [data-theme="simplefolio"] a.sf-tile:hover .sf-go { transform: translate(3px, 3px); }
+  /* Numerals: the display face, heavy and narrow */
+  [data-theme="simplefolio"] .sf-num {
+    display: block; font-family: var(--sf-display-font); font-weight: 800; font-stretch: 76%; line-height: 0.82; letter-spacing: -0.02em;
+    font-variant-numeric: lining-nums; color: var(--t-ink, var(--sf-ink));
+  }
+  [data-theme="simplefolio"] .sf-num sup { position: static; font-size: 0.5em; vertical-align: 0.72em; line-height: 0; margin-left: 0.04em; }
+  [data-theme="simplefolio"] .sf-t-sub { display: block; font-size: 15px; font-weight: 500; line-height: 1.3; color: var(--sf-ash); }
+  [data-theme="simplefolio"] .sf-tile[class*="sf-tile--"] .sf-t-sub { color: var(--t-ink); }
+  [data-theme="simplefolio"] .sf-t-sub small { font-size: 0.86em; font-weight: 500; }
+
+  /* Registered colours so palette changes blend: the logo's roles and the page accents. */
+  @property --hq-h { syntax: "<color>"; inherits: true; initial-value: #F1F1F1; }
+  @property --hq-q { syntax: "<color>"; inherits: true; initial-value: #F1F1F1; }
+  @property --hq-hd { syntax: "<color>"; inherits: true; initial-value: #F1F1F1; }
+  @property --hq-qd { syntax: "<color>"; inherits: true; initial-value: #F1F1F1; }
+  @property --bgc { syntax: "<color>"; inherits: true; initial-value: #1B1B20; }
+  @property --sf-primary { syntax: "<color>"; inherits: true; initial-value: #5B8CFF; }
+  @property --sf-accent { syntax: "<color>"; inherits: true; initial-value: #19AF68; }
+  /* --sf-primary/--sf-accent are deliberately NOT transitioned: they are inherited by the whole page,
+     so a 2.4s transition recalculated every element's style each frame and made scrolling stutter
+     on phones. The page accents snap; only the logo's own colours and its tile glide. */
+  /* HQ mark; colour roles default to ink. In Default the script hands it each palette as
+     --pd-* (bright) and --pl-* (darkened), and the rules below pick one for where the mark is. */
+  [data-theme="simplefolio"] .sf-brand {
+    --hq-h: var(--sf-ink); --hq-q: var(--sf-ink); --hq-hd: var(--sf-ink); --hq-qd: var(--sf-ink); --ink: var(--sf-ink); --bgc: var(--sf-wash);
+    display: block; width: 100%; line-height: 0; border-radius: 4px;
+    transition: --hq-h var(--hq-glide, 2.4s) ease-in-out, --hq-q var(--hq-glide, 2.4s) ease-in-out, --bgc var(--hq-glide, 2.4s) ease-in-out;
+  }
+  [data-theme="simplefolio"] .sf-brand svg {
+    display: block; width: 100%; height: auto; transform: perspective(700px) rotateX(var(--lean-x, 0deg)) rotateY(var(--lean-y, 0deg));
+    transition: opacity 0.35s ease, transform 0.6s cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+  /* The copy in the top bar: the palette for the mode, on the bar's own colour. It comes in with the name. */
+  [data-theme="simplefolio"] .sf-brand--bar { opacity: clamp(0, calc(var(--sf-bar) * 2.2 - 1.2), 1); pointer-events: none; }
+  [data-theme="simplefolio"].sf-docked .sf-brand--bar { pointer-events: auto; }
+  [data-theme="simplefolio"]:not([data-skin]) .sf-brand { --hq-h: var(--pd-h, var(--sf-ink)); --hq-q: var(--pd-q, var(--sf-ink)); }
+  [data-theme="simplefolio"]:not([data-skin])[data-mode="light"] .sf-brand { --hq-h: var(--pl-h, var(--sf-ink)); --hq-q: var(--pl-q, var(--sf-ink)); }
+  /* The copies on a tile (the hero's and the contact section's): each palette has a stage, a solid colour
+     the tile takes, with an ink for the faces a palette leaves uncoloured. The same in both modes. */
+  [data-theme="simplefolio"]:not([data-skin]) { --stage: #E3001B; --stage-ink: #FFFFFF; }
+  [data-theme="simplefolio"]:not([data-skin])[data-hq-pal="FlowSense"] { --stage: #F6F5F0; --stage-ink: #0D0D0F; }
+  [data-theme="simplefolio"]:not([data-skin])[data-hq-pal="Clay"] { --stage: #C48A7C; --stage-ink: #1D100C; }
+  [data-theme="simplefolio"]:not([data-skin])[data-hq-pal="PlayStation"] { --stage: #2A5BD7; --stage-ink: #FFFFFF; }
+  [data-theme="simplefolio"]:not([data-skin])[data-hq-pal="N64"] { --stage: #F7B500; --stage-ink: #17120A; }
+  [data-theme="simplefolio"]:not([data-skin])[data-hq-pal="NeXT"] { --stage: #000000; --stage-ink: #FFFFFF; }
+  [data-theme="simplefolio"]:not([data-skin])[data-hq-pal="Site"] { --stage: #0E2F3A; --stage-ink: #FFFFFF; }
+  [data-theme="simplefolio"]:not([data-skin])[data-hq-pal="Primaries"] { --stage: #F7B500; --stage-ink: #17120A; }
+  [data-theme="simplefolio"]:not([data-skin]) .sf-brand:not(.sf-brand--bar) { --hq-h: var(--pd-h, var(--stage-ink)); --hq-q: var(--pd-q, var(--stage-ink)); --bgc: var(--stage); }
+  /* Bright stages take the darkened set, so the faces still read */
+  [data-theme="simplefolio"]:not([data-skin]):is([data-hq-pal="FlowSense"], [data-hq-pal="N64"], [data-hq-pal="Primaries"]) .sf-brand:not(.sf-brand--bar) { --hq-h: var(--pl-h, var(--stage-ink)); --hq-q: var(--pl-q, var(--stage-ink)); }
+  [data-theme="simplefolio"] .sf-brand:focus-visible { outline: 3px solid var(--sf-primary); outline-offset: 4px; }
+
+  /* Top bar: two small floating capsules of liquid glass, after Apple's material. This one holds
+     the mark, the name and the current section, and fades in as the page scrolls; the tools
+     (below) become the second capsule at the same moment. Nothing spans the screen: the glass
+     is a few small lenses over the page, not a band across it. */
+  [data-theme="simplefolio"] .sf-topbar {
+    --sf-bar: 0; position: fixed; z-index: 51; top: var(--sf-pad); left: 0; right: 0; width: fit-content; height: var(--sf-tools-h); margin: 0 auto; padding: 0 22px 0 7px;
+    display: flex; align-items: center; gap: 10px; border-radius: 999px; pointer-events: none;
+  }
+  /* Without backdrop-filter the capsule is a solid tile. */
+  [data-theme="simplefolio"] .sf-topbar::before {
+    content: ""; position: absolute; inset: 0; z-index: -1; opacity: var(--sf-bar); border-radius: inherit;
+    background: var(--sf-wash); box-shadow: 0 10px 26px -12px rgba(0, 0, 0, 0.6);
+  }
+  /* The glass, in two layers on each capsule so a browser that cannot draw the lens still draws
+     the body. Body: the page shows through almost sharp (a 3px blur) and is dimmed rather than
+     greyed, so colours stay clear and the text on the glass stays readable over anything.
+     Rim: bright speculars top-left and bottom-right, and in Chromium (the script sets .sf-lens)
+     the page bends where it passes under the edge, like the rim of a thick lens. */
+  @supports ((-webkit-backdrop-filter: blur(1px)) or (backdrop-filter: blur(1px))) {
+    [data-theme="simplefolio"] .sf-topbar::before, [data-theme="simplefolio"] .sf-tools::before, [data-theme="simplefolio"] .sf-topbar::after, [data-theme="simplefolio"] .sf-tools::after {
+      content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit; pointer-events: none;
+    }
+    [data-theme="simplefolio"] .sf-topbar::before, [data-theme="simplefolio"] .sf-topbar::after { opacity: var(--sf-bar); }
+    [data-theme="simplefolio"] .sf-tools::before, [data-theme="simplefolio"] .sf-tools::after { opacity: 0; transition: opacity 0.3s ease; }
+    [data-theme="simplefolio"].sf-docked .sf-tools::before, [data-theme="simplefolio"].sf-docked .sf-tools::after { opacity: 1; }
+    [data-theme="simplefolio"] .sf-topbar::before, [data-theme="simplefolio"] .sf-tools::before {
+      background: color-mix(in srgb, var(--sf-paper) 14%, transparent);
+      -webkit-backdrop-filter: blur(3px) saturate(180%) brightness(0.46); backdrop-filter: blur(3px) saturate(180%) brightness(0.46);
+      box-shadow: 0 8px 22px -8px rgba(0, 0, 0, 0.5), 0 1px 3px rgba(0, 0, 0, 0.3);
+    }
+    [data-theme="simplefolio"] .sf-topbar::after, [data-theme="simplefolio"] .sf-tools::after {
+      background: linear-gradient(172deg, rgba(255, 255, 255, 0.2), rgba(255, 255, 255, 0) 40%, rgba(255, 255, 255, 0) 72%, rgba(255, 255, 255, 0.08));
+      box-shadow: inset 1px 1.5px 0.5px rgba(255, 255, 255, 0.62), inset -1px -1.5px 0.5px rgba(255, 255, 255, 0.3), inset 0 0 0 0.5px rgba(255, 255, 255, 0.24), inset 0 0 14px rgba(255, 255, 255, 0.07);
+    }
+    [data-theme="simplefolio"].sf-lens .sf-topbar::after { backdrop-filter: url(#sf-lens-bar); }
+    [data-theme="simplefolio"].sf-lens .sf-tools::after { backdrop-filter: url(#sf-lens-tools); }
+    /* Light mode: the glass is pale, so dark text reads on it whatever is underneath. */
+    [data-theme="simplefolio"][data-mode="light"] .sf-topbar::before, [data-theme="simplefolio"][data-mode="light"] .sf-tools::before {
+      background: rgba(255, 255, 255, 0.56);
+      -webkit-backdrop-filter: blur(3px) saturate(180%) brightness(1.08); backdrop-filter: blur(3px) saturate(180%) brightness(1.08);
+      box-shadow: 0 8px 22px -10px rgba(20, 18, 10, 0.32), 0 1px 2px rgba(20, 18, 10, 0.12);
+    }
+    [data-theme="simplefolio"][data-mode="light"] .sf-topbar::after, [data-theme="simplefolio"][data-mode="light"] .sf-tools::after {
+      background: linear-gradient(172deg, rgba(255, 255, 255, 0.7), rgba(255, 255, 255, 0) 42%, rgba(255, 255, 255, 0) 72%, rgba(255, 255, 255, 0.3));
+      box-shadow: inset 1px 1.5px 0.5px rgba(255, 255, 255, 0.98), inset -1px -1.5px 0.5px rgba(255, 255, 255, 0.7), inset 0 0 0 0.5px rgba(20, 18, 10, 0.12);
+    }
+    /* Type and icons on dark glass keep a soft shadow, for the moments a pale tile passes under. */
+    [data-theme="simplefolio"]:not([data-mode="light"]) .sf-topbar :is(.sf-topbar-name, .sf-roll-item) { text-shadow: 0 1px 3px rgba(0, 0, 0, 0.5); }
+    [data-theme="simplefolio"]:not([data-mode="light"]).sf-docked .sf-mode:not(.sf-design) svg { filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.5)); }
+    [data-theme="simplefolio"] .sf-topbar .sf-roll-item { color: color-mix(in srgb, var(--sf-ink) 84%, transparent); }
+  }
+  @media (prefers-reduced-transparency: reduce) {
+    [data-theme="simplefolio"] .sf-topbar::before, [data-theme="simplefolio"] .sf-tools::before { background: var(--sf-wash); -webkit-backdrop-filter: none; backdrop-filter: none; }
+    [data-theme="simplefolio"] .sf-topbar::after, [data-theme="simplefolio"] .sf-tools::after { -webkit-backdrop-filter: none; backdrop-filter: none; }
+  }
+  [data-theme="simplefolio"] .sf-topbar-slot { width: 42px; flex: none; }
+  [data-theme="simplefolio"] .sf-topbar-id { position: relative; display: flex; align-items: center; }
+  /* Third part: separator + current section; its slot is as wide as the longest label (ghost
+     items), so nothing shifts when the label changes */
+  [data-theme="simplefolio"] .sf-topbar-sec { display: flex; align-items: center; gap: 14px; margin-left: 16px; opacity: 0; transition: opacity 0.3s ease; }
+  [data-theme="simplefolio"] .sf-topbar-sec--on { opacity: var(--sf-bar); }
+  [data-theme="simplefolio"] .sf-topbar-sep { width: 6px; height: 6px; border-radius: 2px; background: var(--sf-primary); flex: none; }
+  [data-theme="simplefolio"] .sf-topbar-roll { position: relative; display: grid; height: 26px; overflow: hidden; }
+  [data-theme="simplefolio"] .sf-roll-item {
+    grid-area: 1 / 1; display: flex; align-items: center; gap: 8px; white-space: nowrap;
+    font-size: 15px; font-weight: 500; color: var(--sf-ash);
+    transition: transform 0.45s cubic-bezier(0.2, 0.8, 0.2, 1), opacity 0.45s ease;
+  }
+  [data-theme="simplefolio"] .sf-roll-item b { font-family: var(--sf-mono); font-size: 12px; font-weight: 500; letter-spacing: 0.08em; color: var(--sf-primary); }
+  [data-theme="simplefolio"]:not([data-skin]) .sf-roll-item b { display: none; }
+  [data-theme="simplefolio"] .sf-roll-ghost { visibility: hidden; transition: none; }
+  [data-theme="simplefolio"] .sf-roll-in { transform: translateY(100%); opacity: 0; transition: none; }
+  [data-theme="simplefolio"] .sf-roll-out { transform: translateY(-100%); opacity: 0; }
+  [data-theme="simplefolio"] .sf-topbar-name {
+    font-family: var(--sf-display-font); font-size: 19px; font-weight: 800; font-stretch: 90%; letter-spacing: -0.02em; white-space: nowrap; color: var(--sf-ink);
+    opacity: clamp(0, calc(var(--sf-bar) * 2.2 - 1.2), 1); pointer-events: auto;
+  }
+  /* Tools: a small tile in the top-right corner of the grid, as wide as the two columns under it */
+  [data-theme="simplefolio"] .sf-tools {
+    position: fixed; z-index: 53; top: var(--sf-pad); right: var(--sf-pad); height: var(--sf-tools-h); display: flex; gap: 4px; padding: 6px;
+    width: calc((100% - 2 * var(--sf-pad) - 11 * var(--sf-gap)) / 6 + var(--sf-gap)); max-width: 300px; border-radius: calc(var(--sf-r) * 0.72);
+    background: var(--sf-wash); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.07), inset 0 -1px 0 rgba(0, 0, 0, 0.18); transition: background-color 0.3s ease, box-shadow 0.3s ease, border-radius 0.3s ease;
+  }
+  [data-theme="simplefolio"][data-mode="light"] .sf-tools { box-shadow: inset 0 -1px 0 rgba(0, 0, 0, 0.07), 0 1px 2px rgba(20, 18, 10, 0.05); }
+  [data-theme="simplefolio"].sf-docked .sf-tools { background: var(--sf-glass-strong); box-shadow: none; }
+  /* Once the bar is in, the tools are the second glass capsule (their glass layers are above). */
+  @supports ((-webkit-backdrop-filter: blur(1px)) or (backdrop-filter: blur(1px))) {
+    [data-theme="simplefolio"].sf-docked .sf-tools { background: transparent; border-radius: 999px; }
+    [data-theme="simplefolio"].sf-docked .sf-mode { border-radius: 999px; }
+  }
+  [data-theme="simplefolio"] .sf-mode {
+    position: relative; flex: 1; min-width: 28px; height: 100%; display: grid; place-items: center; padding: 0; border: 0; border-radius: calc(var(--sf-r) * 0.5);
+    background: none; color: var(--sf-ink); cursor: pointer; transition: background-color 0.2s, color 0.2s;
+  }
+  [data-theme="simplefolio"] .sf-mode:hover { background: color-mix(in srgb, var(--sf-ink) 10%, transparent); }
+  [data-theme="simplefolio"] .sf-mode:focus-visible { outline: 3px solid var(--sf-primary); outline-offset: 1px; }
+  /* Layout switch: first in the tools and the only one with a word on it, in the accent colour, so
+     it reads as something to press. Above 1100px the tools tile is two grid columns wide, so the
+     label grows with the screen ("Switch", then "Switch design", then with its icon); on phones
+     it is the icon alone. */
+  [data-theme="simplefolio"] .sf-mode.sf-design {
+    flex: none; display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 0 9px;
+    background: var(--sf-primary); color: var(--sf-on-primary); font: 600 12px/1 var(--sf-font, "Onest", system-ui, sans-serif); white-space: nowrap; text-decoration: none;
+  }
+  [data-theme="simplefolio"] .sf-mode.sf-design:hover { background: color-mix(in srgb, var(--sf-primary) 84%, var(--sf-ink)); }
+  [data-theme="simplefolio"] .sf-mode.sf-design:focus-visible { outline-color: var(--sf-ink); }
+  [data-theme="simplefolio"] .sf-design svg { flex: none; display: none; }
+  [data-theme="simplefolio"] .sf-design-rest { display: none; }
+  @media (min-width: 1420px) { [data-theme="simplefolio"] .sf-design-rest { display: inline; } }
+  @media (min-width: 1700px) { [data-theme="simplefolio"] .sf-design svg { display: block; } }
+  /* Theme menu: a popover under the tools, one row per skin with a swatch chip */
+  [data-theme="simplefolio"] .sf-skins {
+    position: fixed; inset: calc(var(--sf-pad) + var(--sf-tools-h) + 10px) var(--sf-pad) auto auto; margin: 0; width: 240px; max-height: calc(100vh - 96px); overflow: auto; padding: 8px;
+    border: 0; border-radius: 22px; background: var(--sf-glass-strong); color: var(--sf-ink); text-align: left; box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+  }
+  [data-theme="simplefolio"] .sf-skins-label { margin: 6px 10px 8px; }
+  [data-theme="simplefolio"] .sf-skin {
+    display: flex; align-items: center; gap: 10px; width: 100%; padding: 8px 10px; border: 0; border-radius: 14px; background: none;
+    font: inherit; font-size: 14px; font-weight: 500; color: var(--sf-graphite); text-align: left; cursor: pointer;
+  }
+  [data-theme="simplefolio"] .sf-skin:hover { background: color-mix(in srgb, var(--sf-ink) 8%, transparent); color: var(--sf-ink); }
+  [data-theme="simplefolio"] .sf-skin:focus-visible { outline: 3px solid var(--sf-primary); outline-offset: -3px; }
+  [data-theme="simplefolio"] .sf-skin[aria-pressed="true"] { color: var(--sf-paper); background: var(--sf-ink); }
+  [data-theme="simplefolio"] .sf-skin[aria-pressed="true"]::after { content: "✓"; margin-left: auto; }
+  [data-theme="simplefolio"] .sf-skin-chip {
+    flex: none; width: 28px; height: 18px; border-radius: 6px;
+    background: radial-gradient(circle at 34% 50%, var(--b) 0 3.5px, transparent 4px), radial-gradient(circle at 68% 50%, var(--c) 0 3.5px, transparent 4px), var(--a);
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--sf-ink) 22%, transparent);
+  }
+  [data-theme="simplefolio"] .sf-mode svg { grid-area: 1 / 1; transition: opacity 0.25s, transform 0.35s cubic-bezier(0.19, 1, 0.22, 1); }
+  [data-theme="simplefolio"] .sf-cv { display: none; }
+  [data-theme="simplefolio"] .sf-mode-moon { opacity: 0; transform: rotate(-60deg) scale(0.6); }
+  [data-theme="simplefolio"][data-mode="light"] .sf-mode-sun { opacity: 0; transform: rotate(60deg) scale(0.6); }
+  [data-theme="simplefolio"][data-mode="light"] .sf-mode-moon { opacity: 1; transform: none; }
+
+  /* Sections below the first screen: one container, a heading row, then that section's grid */
+  [data-theme="simplefolio"] .sf-container { width: min(100% - 2 * var(--sf-pad), 1560px); margin: 0 auto; }
+  [data-theme="simplefolio"] section { padding: 44px 0; }
+  [data-theme="simplefolio"] { counter-reset: sf-sec; }
+  [data-theme="simplefolio"] .sf-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 24px; margin: 0 0 22px; padding: 0 6px; }
+  [data-theme="simplefolio"] .sf-head-note { margin: 0 0 0.7em; max-width: 34ch; font-size: 15px; font-weight: 500; line-height: 1.35; text-align: right; color: var(--sf-ash); }
+  /* Links jump to a section, not to its title: hold the section back so the title lands clear of the glass capsules. */
+  [data-theme="simplefolio"] section[id]:not(.sf-hero) { scroll-margin-top: 44px; }
+  [data-theme="simplefolio"] .sf-section-title {
+    margin: 0; font-family: var(--sf-display-font); font-size: clamp(44px, 6.6vw, 104px); font-weight: 800; font-stretch: 80%; letter-spacing: -0.02em; line-height: 0.9;
+    color: var(--sf-ink); counter-increment: sf-sec; scroll-margin-top: 96px;
+  }
+  /* Skins number their sections; Default does not (they are not a sequence) */
+  [data-theme="simplefolio"] .sf-section-title::before {
+    content: counter(sf-sec, decimal-leading-zero); display: block; margin-bottom: 14px;
+    font-family: var(--sf-mono); font-size: 0.72rem; font-weight: 500; font-stretch: 100%; letter-spacing: 0.12em; line-height: 1.4; color: var(--sf-ash);
+  }
+  [data-theme="simplefolio"]:not([data-skin]) .sf-section-title::before { content: none; }
+  [data-theme="simplefolio"] .sf-dark { color: var(--sf-ink) !important; }
+  [data-theme="simplefolio"] .sf-grad { color: var(--sf-primary); }
+  [data-theme="simplefolio"] .sf-tile .sf-grad { color: inherit; font-weight: 600; }
+  [data-theme="simplefolio"] .sf-muted { color: var(--sf-muted); }
+
+  /* Buttons: solid pills */
+  [data-theme="simplefolio"] .sf-cta {
+    display: inline-flex; align-items: center; gap: 8px; position: relative; padding: 13px 20px; font: inherit; font-size: 15px; font-weight: 600; line-height: 1;
+    background: color-mix(in srgb, var(--sf-ink) 10%, transparent); border: 0; border-radius: 999px; cursor: pointer; color: var(--sf-ink);
+    transition: background-color 0.25s ease, color 0.25s ease, transform 0.25s cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+  [data-theme="simplefolio"] .sf-cta:hover { background: var(--sf-ink); color: var(--sf-paper); }
+  [data-theme="simplefolio"] .sf-cta:active { transform: scale(0.97); }
+  [data-theme="simplefolio"] .sf-cta:focus-visible { outline: 3px solid var(--sf-primary); outline-offset: 3px; }
+  [data-theme="simplefolio"] .sf-cta--hero { background: var(--sf-ink); color: var(--sf-paper); }
+  [data-theme="simplefolio"] .sf-cta--hero:hover { background: var(--sf-primary); color: var(--sf-on-primary); }
+  [data-theme="simplefolio"] .sf-tile[class*="sf-tile--"] .sf-cta--hero:hover { background: color-mix(in srgb, var(--t-ink) 82%, var(--t-bg)); color: var(--t-bg); }
+  [data-theme="simplefolio"] .sf-cta--link { background: none; padding-left: 6px; padding-right: 6px; border-radius: 8px; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 5px; text-decoration-color: color-mix(in srgb, var(--sf-ink) 35%, transparent); }
+  [data-theme="simplefolio"] .sf-cta--link:hover { background: none; color: var(--sf-ink); text-decoration-color: currentColor; }
+
+  /* ---- Hero: the bento that fills the first screen. 12 columns by 6 rows:
+       prompt 6x4 | cube 4x3 | tools + portrait 2x3
+                  | now  4x1 | contact 2x1
+       years 3x2 | companies, countries 2x1 each | GitHub 4x2 | post 3x2 */
+  [data-theme="simplefolio"] .sf-hero { padding: var(--sf-pad); color: var(--sf-ink); }
+  [data-theme="simplefolio"] .sf-hero-inner {
+    grid-template-rows: repeat(6, minmax(0, 1fr)); height: max(calc(100vh - 2 * var(--sf-pad)), 700px); height: max(calc(100svh - 2 * var(--sf-pad)), 700px);
+  }
+  [data-theme="simplefolio"] .sf-hero .sf-tile { container-type: size; }
+  [data-theme="simplefolio"] .sf-t-prompt { grid-area: 1 / 1 / 5 / 7; }
+  [data-theme="simplefolio"] .sf-hero .sf-t-cube { grid-area: 1 / 7 / 4 / 11; }
+  [data-theme="simplefolio"] .sf-t-portrait { grid-area: 1 / 11 / 4 / 13; margin-top: calc(var(--sf-tools-h) + var(--sf-gap)); }
+  [data-theme="simplefolio"] .sf-t-now { grid-area: 4 / 7 / 5 / 11; }
+  [data-theme="simplefolio"] .sf-t-contact { grid-area: 4 / 11 / 5 / 13; }
+  [data-theme="simplefolio"] .sf-t-years { grid-area: 5 / 1 / 7 / 4; }
+  [data-theme="simplefolio"] .sf-t-companies { grid-area: 5 / 4 / 6 / 6; }
+  [data-theme="simplefolio"] .sf-t-countries { grid-area: 6 / 4 / 7 / 6; }
+  [data-theme="simplefolio"] .sf-t-gh { grid-area: 5 / 6 / 7 / 10; }
+  [data-theme="simplefolio"] .sf-t-post { grid-area: 5 / 10 / 7 / 13; }
+
+  /* Prompt tile: who, the streaming headline with its prompt line, example questions */
+  [data-theme="simplefolio"] .sf-hero-copy { display: flex; flex-direction: column; height: 100%; min-width: 0; padding: clamp(20px, 5cqmin, 40px); }
+  [data-theme="simplefolio"] .sf-who { flex: none; display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 12px; margin: 0; font-size: 15px; line-height: 1.3; color: var(--sf-ash); }
+  [data-theme="simplefolio"] .sf-who b { font-family: var(--sf-display-font); font-size: 19px; font-weight: 800; font-stretch: 90%; letter-spacing: -0.02em; color: var(--sf-ink); }
+  [data-theme="simplefolio"] .sf-who em { display: inline-flex; align-items: center; gap: 7px; margin-left: auto; font-style: normal; font-size: 13px; }
+  [data-theme="simplefolio"] .sf-who em i { width: 8px; height: 8px; border-radius: 50%; background: var(--c-green); }
+  /* --sf-hl-size/--sf-hl-lh are the base headline metrics; the idle headline box (AskChat) is sized from them */
+  [data-theme="simplefolio"] .sf-hero-title {
+    --sf-hl-size: clamp(30px, min(12.2cqw, 14.4cqh), 132px); --sf-hl-lh: 1; --sf-hl-lines: 3;
+    flex: none; margin: auto 0 0; font-family: var(--sf-display-font); font-size: var(--sf-hl-size); font-weight: 800; font-stretch: 84%; line-height: var(--sf-hl-lh); letter-spacing: -0.012em;
+    text-align: left; color: var(--sf-ink);
+  }
+  /* The name is a colour block of its own, in the cube's current colour */
+  [data-theme="simplefolio"] .sf-hero-title .sf-hero-name {
+    white-space: nowrap; padding: 0 0.12em 0.03em; margin: 0 -0.04em; border-radius: 0.14em; background: var(--sf-primary); color: var(--sf-on-primary);
+    -webkit-box-decoration-break: clone; box-decoration-break: clone;
+  }
+  [data-theme="simplefolio"] .sf-suggest { display: flex; flex-wrap: wrap; gap: 8px; margin-top: auto; padding-top: 18px; }
+  [data-theme="simplefolio"] .sf-suggest-q {
+    padding: 10px 15px; border: 0; border-radius: 999px; background: color-mix(in srgb, var(--sf-ink) 9%, transparent); color: var(--sf-ink);
+    font: inherit; font-size: 14px; font-weight: 500; line-height: 1.1; cursor: pointer; transition: background-color 0.2s, color 0.2s;
+  }
+  [data-theme="simplefolio"] .sf-suggest-q:hover { background: var(--sf-ink); color: var(--sf-paper); }
+
+  /* Cube tile: the mark's stage. */
+  [data-theme="simplefolio"] .sf-t-cube {
+    --t-bg: var(--stage); --t-ink: var(--stage-ink); display: grid; place-items: center;
+    transition: background-color var(--hq-glide, 2.4s) ease-in-out, color var(--hq-glide, 2.4s) ease-in-out, opacity 0.35s ease, filter 0.35s ease, transform 0.35s ease;
+  }
+  [data-theme="simplefolio"] .sf-hero-mark, [data-theme="simplefolio"] .sf-contact-mark { width: min(78cqw, 80cqh); flex: none; }
+  [data-theme="simplefolio"] .sf-pal { position: absolute; left: 22px; top: 18px; margin: 0; display: flex; gap: 5px; font-size: 13px; font-weight: 500; line-height: 1.3; color: var(--t-ink); }
+  [data-theme="simplefolio"] .sf-pal b { font-weight: 700; }
+  [data-theme="simplefolio"] .sf-pal span { font-weight: 400; }
+  [data-theme="simplefolio"] .sf-pal-dots { position: absolute; left: 20px; bottom: 18px; display: flex; gap: 6px; }
+  [data-theme="simplefolio"] .sf-pal-dot {
+    width: 18px; height: 18px; padding: 0; border: 2px solid var(--t-ink); border-radius: 50%; cursor: pointer; opacity: 0.6;
+    background: linear-gradient(135deg, var(--a) 50%, var(--b) 50%); transition: opacity 0.2s, transform 0.2s cubic-bezier(0.2, 0.8, 0.2, 1.4);
+  }
+  [data-theme="simplefolio"] .sf-pal-dot:hover { opacity: 1; transform: scale(1.2); }
+  [data-theme="simplefolio"] .sf-pal-dot[aria-pressed="true"] { opacity: 1; transform: scale(1.25); }
+  /* Skins draw the mark in one colour and do not cycle, so the picker goes */
+  [data-theme="simplefolio"][data-skin] :is(.sf-pal, .sf-pal-dots) { display: none; }
+
+  /* Portrait tile */
+  [data-theme="simplefolio"] .sf-t-portrait img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 58% 18%; transition: transform 0.6s cubic-bezier(0.2, 0.8, 0.2, 1); }
+  [data-theme="simplefolio"] .sf-t-portrait:hover img { transform: scale(1.04); }
+  [data-theme="simplefolio"] .sf-t-portrait { --t-bg: #F6F5F0; --t-ink: #0D0D0F; }
+  [data-theme="simplefolio"] .sf-t-chip { position: absolute; left: 12px; bottom: 12px; padding: 8px 14px; border-radius: 999px; background: #F6F5F0; color: #0D0D0F; font-size: 14px; font-weight: 600; line-height: 1.1; }
+
+  /* Now tile: one sentence, with the product's window peeking in from the corner */
+  [data-theme="simplefolio"] .sf-t-now { display: flex !important; align-items: center; }
+  [data-theme="simplefolio"] .sf-t-text { display: flex; flex-direction: column; gap: 6px; width: 64%; padding: 0 0 0 22px; }
+  [data-theme="simplefolio"] .sf-t-label { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 600; line-height: 1.2; color: var(--sf-ash); }
+  [data-theme="simplefolio"] .sf-live { width: 9px; height: 9px; border-radius: 50%; background: var(--c-red); box-shadow: 0 0 0 0 color-mix(in srgb, var(--c-red) 60%, transparent); animation: sf-live 2.4s ease-out infinite; }
+  @keyframes sf-live { 70%, 100% { box-shadow: 0 0 0 9px transparent; } }
+  [data-theme="simplefolio"] .sf-t-now strong { font-family: var(--sf-display-font); font-size: clamp(17px, 17cqh, 32px); font-weight: 800; font-stretch: 88%; line-height: 1; letter-spacing: -0.02em; }
+  [data-theme="simplefolio"] .sf-t-now .sf-t-sub { font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  [data-theme="simplefolio"] .sf-t-peek {
+    position: absolute; right: -6%; top: 18%; width: 40%; height: 120%; overflow: hidden; border-radius: 12px 12px 0 0; background: #0E0E10; transform: rotate(-7deg);
+    box-shadow: 0 14px 30px -8px rgba(0, 0, 0, 0.5); transition: transform 0.5s cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+  [data-theme="simplefolio"] .sf-t-now:hover .sf-t-peek { transform: rotate(-4deg) translateY(-8px); }
+  [data-theme="simplefolio"] .sf-peek-bar { display: flex; align-items: center; gap: 4px; height: 16px; padding: 0 8px; background: #26262D; }
+  [data-theme="simplefolio"] .sf-peek-bar i { width: 5px; height: 5px; border-radius: 50%; background: #ff6159; }
+  [data-theme="simplefolio"] .sf-peek-bar i:nth-child(2) { background: #ffbd2e; }
+  [data-theme="simplefolio"] .sf-peek-bar i:nth-child(3) { background: #28c941; }
+  [data-theme="simplefolio"] .sf-t-peek img { display: block; width: 100%; height: auto; }
+
+  /* Contact tile */
+  [data-theme="simplefolio"] .sf-t-contact { display: flex !important; flex-direction: column; justify-content: flex-end; gap: 4px; padding: 16px 18px; }
+  [data-theme="simplefolio"] .sf-t-contact strong { font-family: var(--sf-display-font); font-size: clamp(22px, 15cqw, 40px); font-weight: 800; font-stretch: 84%; line-height: 0.95; letter-spacing: -0.015em; }
+  [data-theme="simplefolio"] .sf-t-contact .sf-t-sub { font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+  /* Number tiles */
+  [data-theme="simplefolio"] .sf-t-num { display: flex !important; }
+  [data-theme="simplefolio"] .sf-t-years { flex-direction: column; justify-content: space-between; padding: 22px 24px; }
+  [data-theme="simplefolio"] .sf-t-years .sf-num { font-size: min(62cqw, 72cqh); margin-left: -0.03em; }
+  [data-theme="simplefolio"] .sf-t-years .sf-t-sub { max-width: 16ch; font-size: clamp(15px, 6.4cqw, 22px); font-weight: 600; line-height: 1.12; }
+  [data-theme="simplefolio"] .sf-t-companies, [data-theme="simplefolio"] .sf-t-countries { align-items: center; gap: 14px; padding: 12px 18px; }
+  [data-theme="simplefolio"] :is(.sf-t-companies, .sf-t-countries) .sf-num { flex: none; font-size: min(46cqw, 82cqh); }
+  [data-theme="simplefolio"] :is(.sf-t-companies, .sf-t-countries) .sf-t-sub { font-size: 14px; font-weight: 600; line-height: 1.2; }
+  [data-theme="simplefolio"] .sf-t-companies .sf-t-sub { color: var(--sf-graphite); }
+
+  /* GitHub tile: the year's total over a chart of the year */
+  [data-theme="simplefolio"] .sf-t-gh { display: flex !important; flex-direction: column; justify-content: space-between; gap: 12px; padding: 20px 22px 20px; }
+  [data-theme="simplefolio"] .sf-t-ghhead { display: flex; flex-direction: column; gap: 14px; }
+  [data-theme="simplefolio"] .sf-t-gh .sf-num { font-size: min(30cqw, 46cqh); margin-left: -0.03em; }
+  [data-theme="simplefolio"] .sf-t-gh .sf-t-sub { font-size: 15px; font-weight: 600; line-height: 1.2; padding-right: 44px; }
+  [data-theme="simplefolio"] .sf-heat { display: grid; grid-template-columns: repeat(var(--w), minmax(0, 1fr)); grid-template-rows: repeat(7, auto); gap: 2px; }
+  [data-theme="simplefolio"] .sf-heat i { aspect-ratio: 1 / 1.45; border-radius: 2px; background: color-mix(in srgb, var(--t-ink) 16%, transparent); }
+  [data-theme="simplefolio"] .sf-heat i[data-level="1"] { background: color-mix(in srgb, var(--t-ink) 40%, transparent); }
+  [data-theme="simplefolio"] .sf-heat i[data-level="2"] { background: color-mix(in srgb, var(--t-ink) 62%, transparent); }
+  [data-theme="simplefolio"] .sf-heat i[data-level="3"] { background: color-mix(in srgb, var(--t-ink) 82%, transparent); }
+  [data-theme="simplefolio"] .sf-heat i[data-level="4"] { background: var(--t-ink); }
+
+  /* Latest-post tile */
+  [data-theme="simplefolio"] .sf-t-post { display: flex !important; flex-direction: column; gap: 12px; padding: 18px 20px 0; }
+  [data-theme="simplefolio"] .sf-t-posthead { display: flex; align-items: center; gap: 10px; flex: none; }
+  [data-theme="simplefolio"] .sf-t-posthead img { width: 36px; height: 36px; border-radius: 50%; flex: none; }
+  [data-theme="simplefolio"] .sf-t-posthead > span { display: flex; flex-direction: column; min-width: 0; line-height: 1.25; }
+  [data-theme="simplefolio"] .sf-t-posthead b { font-size: 15px; font-weight: 700; }
+  [data-theme="simplefolio"] .sf-t-posthead small { font-size: 12.5px; color: var(--sf-ash); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  [data-theme="simplefolio"] .sf-t-x { margin-left: auto; flex: none; color: var(--sf-ash); }
+  [data-theme="simplefolio"] .sf-t-posttext { flex: none; font-size: 15px; font-weight: 500; line-height: 1.35; color: var(--sf-ink); display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+  [data-theme="simplefolio"] .sf-t-postpic { flex: 1; min-height: 0; margin: 0 -8px; overflow: hidden; border-radius: 14px 14px 0 0; background: var(--sf-display); }
+  [data-theme="simplefolio"] .sf-t-postpic img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 0 0; }
+
+  /* The one orchestrated motion: the first screen's tiles fly in to their slots, then the cube
+     drops onto its tile. The script adds .sf-assemble before paint and removes it when done. */
+  @keyframes sf-tile-in { from { opacity: 0; transform: translate(var(--ax, 0px), var(--ay, 40px)) scale(0.86) rotate(var(--ar, 0deg)); } }
+  @keyframes sf-cube-in { from { opacity: 0; transform: translateY(-34%) scale(0.5) rotate(-28deg); } 60% { opacity: 1; } }
+  [data-theme="simplefolio"].sf-assemble .sf-hero .sf-tile, [data-theme="simplefolio"].sf-assemble .sf-tools {
+    animation: sf-tile-in 0.85s cubic-bezier(0.2, 0.9, 0.25, 1.08) backwards; animation-delay: calc(var(--i, 0) * 60ms);
+  }
+  [data-theme="simplefolio"].sf-assemble .sf-brand--hero svg { animation: sf-cube-in 0.9s cubic-bezier(0.2, 0.9, 0.25, 1.15) 0.62s backwards; transform-origin: 50% 50%; }
+  [data-theme="simplefolio"] .sf-t-prompt { --i: 0; --ax: -70px; --ay: 0px; --ar: -1.5deg; }
+  [data-theme="simplefolio"] .sf-t-cube { --i: 1; --ax: 0px; --ay: -70px; --ar: 2deg; }
+  [data-theme="simplefolio"] .sf-t-portrait { --i: 3; --ax: 70px; --ay: -20px; --ar: 3deg; }
+  [data-theme="simplefolio"] .sf-tools { --i: 2; --ax: 60px; --ay: -40px; }
+  [data-theme="simplefolio"] .sf-t-now { --i: 4; --ax: 40px; --ay: 30px; --ar: -2deg; }
+  [data-theme="simplefolio"] .sf-t-contact { --i: 5; --ax: 80px; --ay: 20px; --ar: 2deg; }
+  [data-theme="simplefolio"] .sf-t-years { --i: 2; --ax: -60px; --ay: 60px; --ar: -3deg; }
+  [data-theme="simplefolio"] .sf-t-companies { --i: 4; --ax: -20px; --ay: 70px; --ar: 2deg; }
+  [data-theme="simplefolio"] .sf-t-countries { --i: 5; --ax: -10px; --ay: 80px; --ar: -2deg; }
+  [data-theme="simplefolio"] .sf-t-gh { --i: 6; --ax: 0px; --ay: 80px; --ar: 1.5deg; }
+  [data-theme="simplefolio"] .sf-t-post { --i: 7; --ax: 60px; --ay: 70px; --ar: -2deg; }
+
+  /* Typing: the prompt tile takes over, the others step back */
+  [data-theme="simplefolio"] .sf-hero .sf-tile { transition: transform 0.35s cubic-bezier(0.2, 0.8, 0.2, 1), opacity 0.35s ease, filter 0.35s ease, box-shadow 0.35s ease; }
+  [data-theme="simplefolio"] .sf-hero:has(.sf-hero-typed:not(:empty)) .sf-tile:not(.sf-t-prompt) { opacity: 0.34; filter: saturate(0.5); transform: scale(0.975); }
+  [data-theme="simplefolio"] .sf-hero:has(.sf-hero-typed:not(:empty)) .sf-t-prompt { box-shadow: 0 0 0 3px var(--sf-primary), 0 30px 80px -30px color-mix(in srgb, var(--sf-primary) 70%, transparent); }
+  [data-theme="simplefolio"]:has(.sf-hero-typed:not(:empty)) .sf-brand--hero svg { opacity: 0.34; }
+  [data-theme="simplefolio"] .sf-hero:has(.sf-hero-typed:not(:empty)) .sf-suggest { display: none; }
+  [data-theme="simplefolio"] .sf-hero:has(.sf-hero-typed:not(:empty)) .sf-hero-title { margin-bottom: auto; }
+
+  /* Entering the chat is a view transition (chat.ts adds .sf-vt for its duration): each tile
+     morphs to its new place and the ones that leave fade out. */
+  [data-theme="simplefolio"].sf-vt .sf-hero .sf-tile, [data-theme="simplefolio"].sf-vt .sf-tools, [data-theme="simplefolio"].sf-vt .sf-brand--hero { view-transition-class: sf-tile-vt; }
+  [data-theme="simplefolio"].sf-vt .sf-t-prompt { view-transition-name: sf-t-prompt; }
+  [data-theme="simplefolio"].sf-vt .sf-hero .sf-t-cube { view-transition-name: sf-t-cube; }
+  [data-theme="simplefolio"].sf-vt .sf-t-portrait { view-transition-name: sf-t-portrait; }
+  [data-theme="simplefolio"].sf-vt .sf-t-now { view-transition-name: sf-t-now; }
+  [data-theme="simplefolio"].sf-vt .sf-t-contact { view-transition-name: sf-t-contact; }
+  [data-theme="simplefolio"].sf-vt .sf-t-years { view-transition-name: sf-t-years; }
+  [data-theme="simplefolio"].sf-vt .sf-t-companies { view-transition-name: sf-t-companies; }
+  [data-theme="simplefolio"].sf-vt .sf-t-countries { view-transition-name: sf-t-countries; }
+  [data-theme="simplefolio"].sf-vt .sf-t-gh { view-transition-name: sf-t-gh; }
+  [data-theme="simplefolio"].sf-vt .sf-t-post { view-transition-name: sf-t-post; }
+  [data-theme="simplefolio"].sf-vt .sf-tools { view-transition-name: sf-tools; }
+  [data-theme="simplefolio"].sf-vt .sf-brand--hero { view-transition-name: sf-brand; }
+  ::view-transition-group(.sf-tile-vt) { animation-duration: 0.55s; animation-timing-function: cubic-bezier(0.2, 0.8, 0.2, 1); }
+  ::view-transition-old(.sf-tile-vt), ::view-transition-new(.sf-tile-vt) { height: 100%; object-fit: cover; object-position: left top; }
+
+  /* Chatting: the prompt tile takes nine columns and the full height; cube, portrait and
+     contact stay as a rail; the rest leave */
+  [data-theme="simplefolio"] .sf-hero--chat .sf-hero-inner { height: max(calc(var(--sf-vvh, 100svh) - 2 * var(--sf-pad)), 520px); }
+  [data-theme="simplefolio"] .sf-hero--chat .sf-t-prompt { grid-area: 1 / 1 / 7 / 10; }
+  [data-theme="simplefolio"] .sf-hero--chat .sf-t-cube { grid-area: 1 / 10 / 4 / 13; margin-top: calc(var(--sf-tools-h) + var(--sf-gap)); }
+  [data-theme="simplefolio"] .sf-hero--chat .sf-t-portrait { grid-area: 4 / 10 / 6 / 13; margin-top: 0; }
+  [data-theme="simplefolio"] .sf-hero--chat .sf-t-contact { grid-area: 6 / 10 / 7 / 13; }
+  [data-theme="simplefolio"] .sf-hero--chat :is(.sf-t-now, .sf-t-num, .sf-t-gh, .sf-t-post, .sf-suggest, .sf-pal-dots) { display: none !important; }
+  [data-theme="simplefolio"] .sf-hero--chat .sf-tools { width: calc((100% - 2 * var(--sf-pad) - 11 * var(--sf-gap)) / 4 + 2 * var(--sf-gap)); }
+
+  /* ---- About: portrait, the summary as a large paragraph, reach, links, four highlights */
+  [data-theme="simplefolio"] .sf-about-photo { grid-column: 1 / span 4; grid-row: 1 / span 2; min-height: 440px; }
+  [data-theme="simplefolio"] .sf-about-image { position: absolute; inset: 0; }
+  [data-theme="simplefolio"] .sf-portrait { position: relative; width: 100%; height: 100%; overflow: hidden; }
+  [data-theme="simplefolio"] .sf-portrait img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: center 12%; }
+  /* Liquid-glass lens that follows the pointer over the portrait: a magnified, slightly
+     refracted copy of the photo inside a glass bead with rim light and a specular highlight.
+     It springs after the pointer and stretches along its motion (script in the inline JS). */
+  [data-theme="simplefolio"] .sf-svg-defs { position: absolute; width: 0; height: 0; }
+  [data-theme="simplefolio"] .sf-lens {
+    position: absolute; left: 0; top: 0; width: 150px; height: 150px; margin: -75px 0 0 -75px; border-radius: 50%;
+    overflow: hidden; pointer-events: none; transform: scale(0); will-change: transform;
+    box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, 0.75), inset 0 0 0 4px rgba(255, 255, 255, 0.12),
+      inset 0 0 22px rgba(255, 255, 255, 0.28), inset 10px 12px 18px rgba(255, 255, 255, 0.4),
+      inset -12px -14px 22px rgba(0, 0, 0, 0.3), 0 20px 40px rgba(0, 0, 0, 0.38), 0 0 0 1px rgba(0, 0, 0, 0.15);
+  }
+  [data-theme="simplefolio"] .sf-lens-view {
+    position: absolute; inset: -12px; background-repeat: no-repeat;
+    filter: url(#sf-liquid) saturate(1.15) brightness(1.06);
+  }
+  [data-theme="simplefolio"] .sf-lens::after {
+    content: ""; position: absolute; inset: 0; border-radius: 50%; mix-blend-mode: screen;
+    background: radial-gradient(circle at 30% 24%, rgba(255, 255, 255, 0.5), transparent 38%),
+      radial-gradient(circle at 72% 82%, rgba(255, 255, 255, 0.14), transparent 42%);
+  }
+  [data-theme="simplefolio"] .sf-about-bio { grid-column: 5 / -1; padding: clamp(24px, 3vw, 44px); display: flex; align-items: center; }
+  [data-theme="simplefolio"] .sf-about-text { margin: 0; }
+  [data-theme="simplefolio"] .sf-about-bio .sf-about-text { max-width: 44em; font-size: clamp(19px, 1.85vw, 29px); font-weight: 500; line-height: 1.3; letter-spacing: -0.012em; color: var(--sf-ink); }
+  [data-theme="simplefolio"] .sf-about-reach { grid-column: 5 / span 5; padding: clamp(22px, 2.4vw, 34px); display: flex; align-items: center; }
+  [data-theme="simplefolio"] .sf-about-reach .sf-about-text { font-size: clamp(18px, 1.5vw, 23px); font-weight: 600; line-height: 1.35; }
+  [data-theme="simplefolio"] .sf-important { background: var(--sf-tag); color: var(--sf-tag-ink); display: inline-block; font-weight: 700; padding: 0 0.32em; border-radius: 0.3em; line-height: 1.3; }
+  [data-theme="simplefolio"] .sf-about-links { grid-column: 10 / -1; padding: 22px 24px; display: flex; flex-direction: column; justify-content: space-between; gap: 18px; }
+  [data-theme="simplefolio"] .sf-about-links-label { margin: 0; font-size: 15px; font-weight: 600; line-height: 1.25; }
+  [data-theme="simplefolio"] .sf-about-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+  [data-theme="simplefolio"] .sf-icon-btn { width: 56px; height: 56px; padding: 0; justify-content: center; }
+  [data-theme="simplefolio"] .sf-icon-btn svg { position: relative; flex: none; }
+  [data-theme="simplefolio"] .sf-about-links .sf-icon-btn { background: var(--t-ink); color: var(--t-bg); }
+  [data-theme="simplefolio"] .sf-about-links .sf-icon-btn:hover { transform: translateY(-3px); }
+  [data-theme="simplefolio"] .sf-about-list { grid-column: 1 / -1; display: grid; grid-template-columns: subgrid; list-style: none; margin: 0; padding: 0; }
+  [data-theme="simplefolio"] .sf-about-list li { grid-column: span 3; padding: 50px 24px 24px; font-size: 15.5px; line-height: 1.45; color: var(--sf-graphite); }
+  [data-theme="simplefolio"] .sf-about-list li:nth-child(1) { grid-column: span 4; font-size: 18px; line-height: 1.38; }
+  [data-theme="simplefolio"] .sf-about-list li:nth-child(3) { grid-column: span 2; }
+  [data-theme="simplefolio"] .sf-about-list li::before { content: ""; position: absolute; left: 24px; top: 24px; width: 14px; height: 14px; border-radius: 4px; background: var(--c-red); }
+  [data-theme="simplefolio"] .sf-about-list li:nth-child(2)::before { background: var(--c-yellow); }
+  [data-theme="simplefolio"] .sf-about-list li:nth-child(3)::before { background: var(--c-blue); }
+  [data-theme="simplefolio"] .sf-about-list li:nth-child(4)::before { background: var(--c-green); }
+
+  /* ---- Shared by the product, experience, open-source and education rows */
+  [data-theme="simplefolio"] .sf-projects { color: var(--sf-ink); }
+  [data-theme="simplefolio"] .sf-project { scroll-margin-top: 96px; }
+  [data-theme="simplefolio"] .sf-project-title { margin: 0 0 12px; font-family: var(--sf-display-font); font-size: clamp(28px, 2.9vw, 44px); font-weight: 800; font-stretch: 84%; letter-spacing: -0.015em; line-height: 0.98; overflow-wrap: anywhere; color: var(--sf-ink); }
+  [data-theme="simplefolio"] .sf-project-meta { margin-bottom: 18px; font-size: 14px; font-weight: 500; line-height: 1.4; color: var(--sf-muted); }
+  [data-theme="simplefolio"] .sf-project-roles { list-style: none; margin: 0 0 16px; padding: 0; display: grid; gap: 8px; }
+  [data-theme="simplefolio"] .sf-project-roles li { display: flex; flex-direction: column; padding: 10px 14px; border-radius: 14px; background: var(--sf-glass-strong); font-size: 14.5px; line-height: 1.35; color: var(--sf-ink); }
+  [data-theme="simplefolio"] .sf-project-roles span { font-size: 13px; color: var(--sf-muted); }
+  [data-theme="simplefolio"] .sf-project-lead { margin-bottom: 22px; font-size: 16px; line-height: 1.5; color: var(--sf-text); }
+  [data-theme="simplefolio"] .sf-experience-highlights { list-style: none; margin: 0 0 22px; padding: 0; color: var(--sf-text); font-size: 15px; line-height: 1.5; }
+  [data-theme="simplefolio"] .sf-experience-highlights li { position: relative; padding-left: 18px; }
+  [data-theme="simplefolio"] .sf-experience-highlights li::before { content: ""; position: absolute; left: 0; top: 0.52em; width: 7px; height: 7px; border-radius: 2px; background: var(--sf-primary); }
+  [data-theme="simplefolio"] .sf-experience-highlights li + li { margin-top: 9px; }
+  [data-theme="simplefolio"] .sf-project-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin-top: auto; }
+  [data-theme="simplefolio"] .sf-project-text { display: flex; flex-direction: column; height: 100%; }
+  [data-theme="simplefolio"] .sf-project-image { min-width: 0; }
+
+  /* Website window: a tile that is a browser. Tilt and glare come from the script. */
+  [data-theme="simplefolio"] .sf-thumbnail {
+    position: relative; border-radius: var(--sf-r);
+    transition: 0.5s transform cubic-bezier(0.155, 1.105, 0.295, 1.12), 0.5s box-shadow;
+    transform-style: preserve-3d; will-change: transform;
+  }
+  [data-theme="simplefolio"] .sf-thumbnail.sf-tilting { transition: box-shadow 0.5s, transform 0.3s cubic-bezier(0.03, 0.98, 0.52, 0.99); box-shadow: 0 30px 60px -30px rgba(0, 0, 0, 0.6); }
+  [data-theme="simplefolio"] .sf-glare-wrap { position: absolute; inset: 0; overflow: hidden; pointer-events: none; border-radius: inherit; z-index: 3; }
+  [data-theme="simplefolio"] .sf-glare {
+    position: absolute; top: 50%; left: 50%; width: 200%; height: 200%; pointer-events: none; opacity: 0;
+    background-image: linear-gradient(0deg, rgba(255, 255, 255, 0) 0%, rgba(255, 255, 255, 1) 100%);
+    transform: rotate(180deg) translate(-50%, -50%); transform-origin: 0 0; transition: opacity 0.3s;
+  }
+  [data-theme="simplefolio"] .sf-shot-link { display: block; width: 100%; height: 100%; padding: 0; border: 0; background: none; font: inherit; color: inherit; text-align: inherit; cursor: zoom-in; border-radius: var(--sf-r); }
+  [data-theme="simplefolio"] .sf-shot-link:focus-visible { outline: 3px solid var(--sf-primary); outline-offset: 3px; }
+  [data-theme="simplefolio"] .sf-shot { overflow: hidden; display: flex; flex-direction: column; height: 100%; min-height: 380px; text-align: left; background: var(--sf-wash); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.07); }
+  [data-theme="simplefolio"] .sf-shot-bar { display: flex; align-items: center; gap: 7px; height: 46px; padding: 0 18px; background: var(--sf-wash); flex: none; }
+  [data-theme="simplefolio"] .sf-shot-bar i { width: 10px; height: 10px; border-radius: 50%; background: var(--sf-rule); }
+  [data-theme="simplefolio"] .sf-shot-bar i:first-child { background: #ff6159; }
+  [data-theme="simplefolio"] .sf-shot-bar i:nth-child(2) { background: #ffbd2e; }
+  [data-theme="simplefolio"] .sf-shot-bar i:nth-child(3) { background: #28c941; }
+  [data-theme="simplefolio"] .sf-shot-bar span { margin-left: 10px; padding: 5px 14px; background: var(--sf-glass-strong); border-radius: 999px; font-family: var(--sf-mono); font-size: 11.5px; color: var(--sf-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+  [data-theme="simplefolio"] .sf-url-tag {
+    flex: none; padding: 4px 9px; border-radius: 999px; background: var(--c-yellow); color: var(--c-yellow-ink);
+    font-size: 11px; font-style: normal; font-weight: 700; line-height: 1.2; white-space: nowrap;
+  }
+  [data-theme="simplefolio"] .sf-shot-bar .sf-expand { margin-left: auto; flex: none; padding: 5px 12px; background: var(--sf-ink); color: var(--sf-paper); font-family: inherit; font-size: 12px; font-weight: 600; opacity: 0; transform: translateX(-4px); transition: opacity 0.2s, transform 0.2s; }
+  [data-theme="simplefolio"] .sf-shot-link:hover .sf-expand,
+  [data-theme="simplefolio"] .sf-shot-link:focus-visible .sf-expand { opacity: 1; transform: none; }
+  [data-theme="simplefolio"] .sf-site { position: relative; flex: 1; min-height: 0; overflow: hidden; background: var(--sf-display); }
+  [data-theme="simplefolio"] .sf-site img { position: absolute; left: 0; top: 0; display: block; width: 100%; height: auto; transform: translateY(0); transition: transform 2.4s cubic-bezier(0.45, 0, 0.2, 1); }
+  /* Hovering scrolls the page a little, like skimming the site */
+  [data-theme="simplefolio"] .sf-shot-link:hover .sf-site img { transform: translateY(-18%); }
+  /* The caption is a small tile set into the window's corner */
+  [data-theme="simplefolio"] .sf-site-caption {
+    position: absolute; left: 14px; bottom: 14px; max-width: calc(100% - 28px); display: flex; flex-direction: column; gap: 3px; padding: 12px 16px 13px;
+    border-radius: calc(var(--sf-r) * 0.6); background: var(--sf-wash); text-align: left; box-shadow: 0 12px 30px -10px rgba(0, 0, 0, 0.5);
+  }
+  [data-theme="simplefolio"] .sf-shot-years { font-size: 12.5px; font-weight: 600; line-height: 1.3; color: var(--sf-ash); }
+  [data-theme="simplefolio"] .sf-site-role { font-size: 15px; font-weight: 700; line-height: 1.25; color: var(--sf-ink); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  /* A company with no public site: its window is a colour block with its initial */
+  [data-theme="simplefolio"] .sf-shot-body { --t-bg: var(--c-blue); --t-ink: var(--c-blue-ink); position: relative; flex: 1; display: flex; flex-direction: column; justify-content: flex-end; gap: 8px; padding: 32px; overflow: hidden; background: var(--t-bg); color: var(--t-ink); }
+  [data-theme="simplefolio"] .sf-shot--teal .sf-shot-body { --t-bg: var(--c-teal); --t-ink: var(--c-teal-ink); }
+  [data-theme="simplefolio"] .sf-shot--light .sf-shot-body { --t-bg: var(--c-clay); --t-ink: var(--c-clay-ink); }
+  [data-theme="simplefolio"] .sf-shot-initial { position: absolute; right: 4%; top: -8%; font-family: var(--sf-display-font); font-size: clamp(220px, 26vw, 380px); font-weight: 800; font-stretch: 76%; line-height: 1; opacity: 0.2; pointer-events: none; }
+  [data-theme="simplefolio"] .sf-shot-body .sf-shot-years { color: inherit; }
+  [data-theme="simplefolio"] .sf-shot-name { position: relative; font-family: var(--sf-display-font); font-size: clamp(30px, 3.4vw, 52px); font-weight: 800; font-stretch: 84%; letter-spacing: -0.015em; line-height: 0.95; overflow-wrap: anywhere; }
+  [data-theme="simplefolio"] .sf-shot-role { position: relative; font-size: 15px; max-width: 34em; }
+  [data-theme="simplefolio"] .sf-shot-stats { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+  [data-theme="simplefolio"] .sf-shot-stats > span { padding: 6px 12px; font-size: 13px; font-weight: 500; border-radius: 999px; background: var(--t-ink); color: var(--t-bg); }
+  [data-theme="simplefolio"] .sf-shot-stats b { font-weight: 800; }
+
+  /* Role details: hidden on screen (the browser dialog shows a copy), always printed */
+  [data-theme="simplefolio"] .sf-details { display: none; }
+  [data-theme="simplefolio"] .sf-details-inner { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0; text-align: left; }
+  [data-theme="simplefolio"] .sf-detail-role { padding: 20px 22px; margin-top: 12px; border-radius: 20px; background: var(--sf-wash); }
+  [data-theme="simplefolio"] .sf-detail-role h4 { margin: 0 0 4px; font-family: var(--sf-display-font); font-size: 21px; font-weight: 800; font-stretch: 88%; letter-spacing: -0.02em; line-height: 1.1; color: var(--sf-ink); }
+  [data-theme="simplefolio"] .sf-detail-meta { font-size: 13px; color: var(--sf-muted); margin-bottom: 14px; }
+  [data-theme="simplefolio"] .sf-detail-role ul { list-style: none; margin: 0; padding: 0; }
+  [data-theme="simplefolio"] .sf-detail-role li { position: relative; padding-left: 18px; margin-bottom: 9px; font-size: 14.5px; line-height: 1.5; color: var(--sf-text); }
+  [data-theme="simplefolio"] .sf-detail-role li::before { content: ""; position: absolute; left: 0; top: 0.5em; width: 7px; height: 7px; border-radius: 2px; background: var(--sf-primary); }
+
+  /* ---- Products: the product's sheet, three figures from it, its window */
+  [data-theme="simplefolio"] .sf-prod-info { grid-column: 1 / span 6; grid-row: 1; padding: clamp(24px, 2.8vw, 40px); }
+  [data-theme="simplefolio"] .sf-prod-info .sf-project-title { font-size: clamp(44px, 6vw, 92px); font-stretch: 78%; letter-spacing: -0.02em; line-height: 0.88; margin-bottom: 16px; }
+  [data-theme="simplefolio"] .sf-prod-info .sf-project-lead { font-size: clamp(16px, 1.3vw, 19px); line-height: 1.45; max-width: 36em; }
+  [data-theme="simplefolio"] .sf-figure { grid-column: span 2; grid-row: 2; display: flex; flex-direction: column; justify-content: space-between; gap: 18px; min-height: 168px; padding: 20px 22px; container-type: inline-size; }
+  [data-theme="simplefolio"] .sf-figure .sf-num { font-size: clamp(40px, 36cqw, 92px); }
+  [data-theme="simplefolio"] .sf-figure .sf-t-sub { font-size: 14px; font-weight: 600; line-height: 1.25; }
+  [data-theme="simplefolio"] .sf-prod-shot { grid-column: 7 / -1; grid-row: 1 / span 2; }
+
+  /* ---- Experience: years | window | sheet, in a different order and span on every row */
+  [data-theme="simplefolio"] .sf-xp { margin-bottom: var(--sf-gap); }
+  [data-theme="simplefolio"] .sf-xp > * { grid-row: 1; }
+  [data-theme="simplefolio"] .sf-xp-years { display: flex; flex-direction: column; justify-content: space-between; padding: 22px; container-type: inline-size; }
+  [data-theme="simplefolio"] .sf-xp-years .sf-num { font-size: clamp(40px, 41cqw, 130px); }
+  [data-theme="simplefolio"] .sf-xp-years i { display: block; flex: 1; width: 8px; min-height: 24px; margin: 16px 0 16px 4px; border-radius: 4px; background: var(--t-ink); }
+  [data-theme="simplefolio"] .sf-xp-years small { font-size: 15px; font-weight: 600; }
+  [data-theme="simplefolio"] .sf-xp-sheet, [data-theme="simplefolio"] .sf-edu-info { padding: clamp(22px, 2.3vw, 34px); }
+  [data-theme="simplefolio"] .sf-xp--0 .sf-xp-years { grid-column: 1 / span 2; }
+  [data-theme="simplefolio"] .sf-xp--0 .sf-xp-shot { grid-column: 3 / span 6; }
+  [data-theme="simplefolio"] .sf-xp--0 .sf-xp-sheet { grid-column: 9 / -1; }
+  [data-theme="simplefolio"] .sf-xp--1 .sf-xp-sheet { grid-column: 1 / span 5; }
+  [data-theme="simplefolio"] .sf-xp--1 .sf-xp-shot { grid-column: 6 / span 5; }
+  [data-theme="simplefolio"] .sf-xp--1 .sf-xp-years { grid-column: 11 / -1; }
+  [data-theme="simplefolio"] .sf-xp--2 .sf-xp-shot { grid-column: 1 / span 5; }
+  [data-theme="simplefolio"] .sf-xp--2 .sf-xp-years { grid-column: 6 / span 2; }
+  [data-theme="simplefolio"] .sf-xp--2 .sf-xp-sheet { grid-column: 8 / -1; }
+  [data-theme="simplefolio"] .sf-xp--3 .sf-xp-sheet { grid-column: 1 / span 4; }
+  [data-theme="simplefolio"] .sf-xp--3 .sf-xp-years { grid-column: 5 / span 2; }
+  [data-theme="simplefolio"] .sf-xp--3 .sf-xp-shot { grid-column: 7 / -1; }
+
+  /* Earlier roles: smaller tiles, each with a small window of the company's site */
+  [data-theme="simplefolio"] .sf-career-group { margin-top: 40px; scroll-margin-top: 96px; }
+  [data-theme="simplefolio"] .sf-career-heading { margin: 0 0 16px 6px; font-family: var(--sf-display-font); font-size: clamp(26px, 2.8vw, 42px); font-weight: 800; font-stretch: 84%; letter-spacing: -0.015em; line-height: 1; color: var(--sf-ink); }
+  [data-theme="simplefolio"] .sf-career-entry { grid-column: span 6; display: flex; flex-direction: column; padding: 12px; scroll-margin-top: 96px; }
+  [data-theme="simplefolio"] .sf-career-short-roles { grid-column: span 7; padding: 26px 26px 22px; }
+  [data-theme="simplefolio"] .sf-career-short-roles + .sf-career-entry { grid-column: span 5; }
+  [data-theme="simplefolio"] .sf-career-entry h4 { margin: 0 0 12px; font-family: var(--sf-display-font); font-size: clamp(24px, 2.2vw, 32px); font-weight: 800; font-stretch: 86%; letter-spacing: -0.012em; line-height: 1; color: var(--sf-ink); }
+  [data-theme="simplefolio"] .sf-career-short-roles h4 { margin-bottom: 20px; }
+  [data-theme="simplefolio"] .sf-career-body { display: flex; flex-direction: column; flex: 1; padding: 20px 16px 12px; }
+  [data-theme="simplefolio"] .sf-career-body > .sf-cta { align-self: flex-start; margin-top: auto; }
+  [data-theme="simplefolio"] .sf-career-role { margin: 0 0 12px; color: var(--sf-ink); font-size: 15px; line-height: 1.45; }
+  [data-theme="simplefolio"] .sf-career-role span { color: var(--sf-muted); font-size: 13.5px; }
+  [data-theme="simplefolio"] .sf-career-entry .sf-experience-highlights { margin-bottom: 16px; }
+  [data-theme="simplefolio"] .sf-mini {
+    position: relative; display: flex; flex-direction: column; align-items: stretch; justify-content: flex-start; flex: none; width: 100%; height: 170px; padding: 0; border: 0; overflow: hidden; border-radius: calc(var(--sf-r) * 0.64); background: var(--sf-display);
+    cursor: zoom-in; font: inherit; color: inherit; text-align: left;
+  }
+  [data-theme="simplefolio"] .sf-mini-bar { position: relative; z-index: 1; flex: none; display: flex; align-items: center; gap: 5px; height: 28px; padding: 0 12px; background: var(--sf-glass-strong); }
+  [data-theme="simplefolio"] .sf-mini-bar i { width: 7px; height: 7px; border-radius: 50%; background: #ff6159; }
+  [data-theme="simplefolio"] .sf-mini-bar i:nth-child(2) { background: #ffbd2e; }
+  [data-theme="simplefolio"] .sf-mini-bar i:nth-child(3) { background: #28c941; }
+  [data-theme="simplefolio"] .sf-mini-bar em { margin-left: 6px; font-family: var(--sf-mono); font-size: 10.5px; font-style: normal; color: var(--sf-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  [data-theme="simplefolio"] .sf-mini img { position: absolute; left: 0; top: 28px; display: block; width: 100%; height: auto; transition: transform 1.8s cubic-bezier(0.45, 0, 0.2, 1); }
+  [data-theme="simplefolio"] .sf-mini:hover img { transform: translateY(-14%); }
+  [data-theme="simplefolio"] .sf-mini--off { cursor: default; background: var(--c-magenta); color: var(--c-magenta-ink); }
+  [data-theme="simplefolio"] .sf-mini--off b { position: absolute; right: 18px; bottom: -0.16em; font-family: var(--sf-display-font); font-size: 150px; font-weight: 800; font-stretch: 76%; line-height: 1; }
+  [data-theme="simplefolio"] .sf-short-role-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; font-size: 14px; line-height: 1.4; color: var(--sf-text); }
+  [data-theme="simplefolio"] .sf-short-role-list .sf-mini { height: auto; aspect-ratio: 1 / 1.22; margin-bottom: 12px; border-radius: 16px; }
+  [data-theme="simplefolio"] .sf-short-role-list p { margin: 0; font-size: 14px; }
+  [data-theme="simplefolio"] .sf-short-role-list span { display: block; margin-top: 2px; font-size: 13px; color: var(--sf-muted); }
+  [data-theme="simplefolio"] .sf-short-role-company { padding: 0; border: 0; background: none; color: var(--sf-ink); font: inherit; font-weight: 700; cursor: pointer; text-align: left; }
+  [data-theme="simplefolio"] .sf-short-role-company:hover { text-decoration: underline; text-underline-offset: 3px; }
+
+  /* Expanded browser window */
+  html:has(#sf-browser[open]) { overflow: hidden; }
+  [data-theme="simplefolio"] .sf-browser {
+    position: fixed; inset: 0; margin: auto; width: min(1380px, calc(100vw - 32px)); height: calc(100vh - 32px); height: calc(100dvh - 32px);
+    max-width: none; max-height: none; padding: 0; overflow: hidden; display: none; flex-direction: column;
+    color: var(--sf-text); background: var(--sf-paper); border: 0; border-radius: var(--sf-r);
+    box-shadow: 0 40px 120px rgba(0, 0, 0, 0.6), 0 0 0 1px color-mix(in srgb, var(--sf-ink) 10%, transparent); text-align: left;
+  }
+  [data-theme="simplefolio"] .sf-browser[open] { display: flex; }
+  [data-theme="simplefolio"] .sf-browser::backdrop { background: rgba(0, 0, 0, 0.72); }
+  [data-theme="simplefolio"][data-mode="light"] .sf-browser::backdrop { background: rgba(20, 18, 10, 0.5); }
+  [data-theme="simplefolio"] .sf-browser-bar { flex: none; display: flex; align-items: center; gap: 10px; height: 60px; padding: 0 12px 0 22px; background: var(--sf-wash); }
+  [data-theme="simplefolio"] .sf-dot { width: 12px; height: 12px; padding: 0; border: 0; border-radius: 50%; background: var(--sf-rule); flex: none; }
+  [data-theme="simplefolio"] .sf-dot--close { background: #ff6159; cursor: pointer; }
+  [data-theme="simplefolio"] .sf-dot--close + .sf-dot { background: #ffbd2e; }
+  [data-theme="simplefolio"] .sf-dot--close + .sf-dot + .sf-dot { background: #28c941; }
+  [data-theme="simplefolio"] .sf-browser-nav { display: flex; gap: 4px; margin-left: 10px; }
+  [data-theme="simplefolio"] .sf-browser-step,
+  [data-theme="simplefolio"] .sf-browser-close {
+    display: grid; place-items: center; width: 38px; height: 38px; padding: 0; border: 0; border-radius: 50%;
+    background: var(--sf-glass-strong); color: var(--sf-ink); font: 600 16px/1 inherit; cursor: pointer; transition: background-color 0.2s, color 0.2s;
+  }
+  [data-theme="simplefolio"] .sf-browser-step:hover:not(:disabled),
+  [data-theme="simplefolio"] .sf-browser-close:hover { background: var(--sf-ink); color: var(--sf-paper); }
+  [data-theme="simplefolio"] :is(.sf-browser-step, .sf-browser-close, .sf-browser-open, .sf-dot--close):focus-visible { outline: 3px solid var(--sf-primary); outline-offset: 2px; }
+  [data-theme="simplefolio"] .sf-browser-step:disabled { color: var(--sf-rule); cursor: default; }
+  [data-theme="simplefolio"] .sf-browser-url {
+    flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; height: 38px; padding: 0 16px; margin: 0 4px;
+    background: var(--sf-glass-strong); border-radius: 999px; color: var(--sf-graphite);
+    font-family: var(--sf-mono); font-size: 12.5px; white-space: nowrap; overflow: hidden;
+  }
+  [data-theme="simplefolio"] .sf-browser-url svg { flex: none; color: var(--sf-in); }
+  [data-theme="simplefolio"] .sf-browser-url span { overflow: hidden; text-overflow: ellipsis; }
+  [data-theme="simplefolio"] .sf-browser-open { flex: none; padding: 11px 16px; border-radius: 999px; background: var(--sf-ink); font-size: 13.5px; font-weight: 600; line-height: 1.2; color: var(--sf-paper); white-space: nowrap; }
+  [data-theme="simplefolio"] .sf-browser-open:hover { background: var(--sf-primary); color: var(--sf-on-primary); }
+  [data-theme="simplefolio"] .sf-browser-open[hidden] { display: none; }
+  [data-theme="simplefolio"] .sf-browser-body { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) 460px; gap: var(--sf-gap); padding: var(--sf-gap); }
+  [data-theme="simplefolio"] .sf-browser-page { min-height: 0; overflow-y: auto; overscroll-behavior: contain; border-radius: calc(var(--sf-r) * 0.72); background: var(--sf-display); }
+  [data-theme="simplefolio"] .sf-browser-page img { display: block; width: 100%; height: auto; }
+  [data-theme="simplefolio"] .sf-browser-offline { height: 100%; min-height: 320px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; background: var(--c-blue); color: var(--c-blue-ink); }
+  [data-theme="simplefolio"] .sf-browser-offline span { font-family: var(--sf-display-font); font-size: 220px; font-weight: 800; font-stretch: 76%; line-height: 0.9; }
+  [data-theme="simplefolio"] .sf-browser-offline p { margin: 0; font-size: 15px; font-weight: 600; }
+  [data-theme="simplefolio"] .sf-browser-exp:focus { outline: none; }
+  [data-theme="simplefolio"] .sf-browser-exp { min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 4px 4px 12px; }
+  [data-theme="simplefolio"] .sf-browser-label { display: inline-block; margin: 8px 0 14px 8px; padding: 5px 12px; border-radius: 999px; background: var(--c-yellow); color: var(--c-yellow-ink); font-size: 12.5px; font-weight: 700; line-height: 1.2; }
+  [data-theme="simplefolio"] .sf-browser-title { margin: 0 8px 10px; font-family: var(--sf-display-font); font-size: clamp(34px, 3.4vw, 52px); font-weight: 800; font-stretch: 80%; letter-spacing: -0.02em; line-height: 0.92; color: var(--sf-ink); }
+  [data-theme="simplefolio"] .sf-browser-meta { margin: 0 8px 14px; font-size: 14px; font-weight: 500; color: var(--sf-ash); }
+  ::view-transition-group(sf-browser) { animation-duration: 0.45s; animation-timing-function: cubic-bezier(0.2, 0.8, 0.2, 1); }
+
+  /* ---- Open source: the project's window and sheet, then the year on GitHub as one wide tile */
+  [data-theme="simplefolio"] .sf-proj-grid { display: grid; gap: var(--sf-gap); }
+  [data-theme="simplefolio"] .sf-proj-shot { grid-column: 1 / span 7; }
+  [data-theme="simplefolio"] .sf-proj-info { grid-column: 8 / -1; display: flex; flex-direction: column; padding: clamp(24px, 2.6vw, 38px); }
+  [data-theme="simplefolio"] .sf-proj-info .sf-project-title { font-size: clamp(48px, 6.2vw, 96px); font-stretch: 78%; letter-spacing: -0.02em; line-height: 0.85; margin-bottom: 16px; }
+  [data-theme="simplefolio"] .sf-proj-info .sf-project-lead { font-size: clamp(16px, 1.3vw, 19px); font-weight: 500; }
+  [data-theme="simplefolio"] .sf-gh { display: grid; grid-template-columns: minmax(200px, 1fr) minmax(0, 3.2fr); gap: 16px 36px; align-items: center; margin-top: var(--sf-gap); padding: clamp(22px, 2.4vw, 34px); text-align: left; }
+  [data-theme="simplefolio"] .sf-gh-head { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }
+  [data-theme="simplefolio"] .sf-gh-label { margin: 0; }
+  [data-theme="simplefolio"] :is(.sf-gh-label, .sf-skins-label, .sf-posts-label) { font-size: 13px; font-weight: 600; line-height: 1.3; color: var(--sf-ash); }
+  [data-theme="simplefolio"] .sf-gh-total { margin: 0; font-size: 15px; font-weight: 500; line-height: 1.3; color: var(--sf-text); }
+  [data-theme="simplefolio"] .sf-gh-total b { display: block; margin: 4px 0 10px -0.03em; font-family: var(--sf-display-font); font-size: clamp(54px, 6.4vw, 104px); font-weight: 800; font-stretch: 76%; letter-spacing: -0.02em; line-height: 0.82; color: var(--sf-ink); }
+  [data-theme="simplefolio"] .sf-gh-head .sf-cta--link { padding-left: 0; font-size: 14px; }
+  [data-theme="simplefolio"] .sf-gh-body { min-width: 0; }
+  /* Vertical padding gives the swelling cells room inside the scroll box, which clips */
+  [data-theme="simplefolio"] .sf-gh-scroll { overflow-x: auto; padding: 18px 14px 22px; margin: -18px -14px -16px; direction: rtl; }
+  [data-theme="simplefolio"] .sf-gh-chart { direction: ltr; --sf-gh-cell: 11px; --sf-gh-gap: 4px; min-width: max-content; }
+  [data-theme="simplefolio"] .sf-gh-months,
+  [data-theme="simplefolio"] .sf-gh-grid {
+    /* Cells stretch to fill the width, but never shrink below --sf-gh-cell (then it scrolls) */
+    display: grid; grid-template-columns: repeat(var(--sf-gh-weeks), minmax(var(--sf-gh-cell), 1fr)); column-gap: var(--sf-gh-gap);
+  }
+  [data-theme="simplefolio"] .sf-gh-months { margin-bottom: 8px; font-size: 12px; color: var(--sf-muted); }
+  /* Zero-width labels overflow their column so they never widen it */
+  [data-theme="simplefolio"] .sf-gh-months span { grid-row: 1; width: 0; white-space: nowrap; overflow: visible; }
+  [data-theme="simplefolio"] .sf-gh-grid { grid-template-rows: repeat(7, auto); row-gap: var(--sf-gh-gap); }
+  [data-theme="simplefolio"] .sf-gh-grid { position: relative; }
+  [data-theme="simplefolio"] .sf-gh-grid i { position: relative; aspect-ratio: 1; transition: transform 0.35s cubic-bezier(0.2, 0.8, 0.2, 1); will-change: transform; }
+  [data-theme="simplefolio"] .sf-gh i { display: block; border-radius: 3px; background: var(--sf-glass-strong); }
+  [data-theme="simplefolio"] .sf-gh i[data-level="1"] { background: color-mix(in srgb, var(--sf-accent) 34%, var(--sf-glass-strong)); }
+  [data-theme="simplefolio"] .sf-gh i[data-level="2"] { background: color-mix(in srgb, var(--sf-accent) 58%, var(--sf-glass-strong)); }
+  [data-theme="simplefolio"] .sf-gh i[data-level="3"] { background: color-mix(in srgb, var(--sf-accent) 80%, var(--sf-glass-strong)); }
+  [data-theme="simplefolio"] .sf-gh i[data-level="4"] { background: var(--sf-accent); }
+  [data-theme="simplefolio"] .sf-gh-legend { display: flex; align-items: center; justify-content: flex-end; gap: 4px; margin: 12px 0 0; font-size: 12px; color: var(--sf-muted); }
+  [data-theme="simplefolio"] .sf-gh-legend i { width: 11px; height: 11px; }
+  [data-theme="simplefolio"] .sf-gh-legend i:first-child { margin-left: 4px; }
+  [data-theme="simplefolio"] .sf-gh-legend i:last-child { margin-right: 4px; }
+
+  /* ---- Capabilities: six colour blocks; two, then three, then one wide */
+  [data-theme="simplefolio"] .sf-plain { color: var(--sf-ink); }
+  [data-theme="simplefolio"] .sf-cap { grid-column: span 4; display: flex; flex-direction: column; padding: clamp(22px, 2.3vw, 34px); }
+  [data-theme="simplefolio"] .sf-cap:nth-child(1) { grid-column: span 7; }
+  [data-theme="simplefolio"] .sf-cap:nth-child(2) { grid-column: span 5; }
+  [data-theme="simplefolio"] .sf-cap:nth-child(3) { grid-column: span 5; }
+  [data-theme="simplefolio"] .sf-cap:nth-child(5) { grid-column: span 3; }
+  [data-theme="simplefolio"] .sf-cap:nth-child(6) { grid-column: 1 / -1; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: 8px 40px; align-items: start; }
+  [data-theme="simplefolio"] .sf-cap-title { margin: 0 0 14px; font-family: var(--sf-display-font); font-size: clamp(28px, 2.9vw, 46px); font-weight: 800; font-stretch: 82%; letter-spacing: -0.015em; line-height: 0.94; color: var(--sf-ink); }
+  [data-theme="simplefolio"] .sf-cap:nth-child(1) .sf-cap-title { font-size: clamp(34px, 4.6vw, 72px); max-width: 9em; }
+  [data-theme="simplefolio"] .sf-cap-claim { margin: 0 0 26px; max-width: 34em; font-size: 17px; font-weight: 500; line-height: 1.4; color: var(--sf-ink); }
+  [data-theme="simplefolio"] .sf-cap-proof { list-style: none; margin: auto 0 0; padding: 16px 0 0; border-top: 2px solid var(--sf-rule); }
+  [data-theme="simplefolio"] .sf-cap-proof li { position: relative; padding-left: 18px; margin-bottom: 8px; font-size: 14.5px; line-height: 1.42; color: var(--sf-ink); }
+  [data-theme="simplefolio"] .sf-cap-proof li:last-child { margin-bottom: 0; }
+  [data-theme="simplefolio"] .sf-cap-proof li::before { content: ""; position: absolute; left: 0; top: 0.5em; width: 7px; height: 7px; border-radius: 2px; background: var(--sf-ink); }
+  [data-theme="simplefolio"] .sf-cap:nth-child(6) .sf-cap-title { grid-row: 1; margin-bottom: 0; }
+  [data-theme="simplefolio"] .sf-cap:nth-child(6) .sf-cap-claim { grid-row: 2; grid-column: 1; margin-bottom: 0; }
+  [data-theme="simplefolio"] .sf-cap:nth-child(6) .sf-cap-proof { grid-row: 1 / span 2; grid-column: 2; margin: 0; padding: 0; border: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+  [data-theme="simplefolio"] .sf-cap:nth-child(6) .sf-cap-proof li { margin: 0; padding: 34px 16px 16px; border-radius: 18px; background: var(--sf-glass-strong); }
+  [data-theme="simplefolio"] .sf-cap:nth-child(6) .sf-cap-proof li::before { left: 16px; top: 16px; width: 10px; height: 10px; }
+
+  /* ---- Certifications: twelve small tiles, the issuer's logo on its own colour */
+  [data-theme="simplefolio"] .sf-cert-grid { list-style: none; margin: 0; padding: 0; }
+  [data-theme="simplefolio"] .sf-cert {
+    grid-column: span 2; display: grid; grid-template-columns: auto 1fr; grid-template-rows: auto 1fr auto; column-gap: 12px; row-gap: 4px; align-content: start;
+    min-height: 208px; padding: 18px; min-width: 0;
+  }
+  [data-theme="simplefolio"] .sf-cert-logo {
+    --logo-bg: var(--sf-glass-strong); --logo-ink: var(--sf-ink);
+    grid-column: 1; grid-row: 1; width: 52px; height: 52px; margin-bottom: 18px; display: grid; place-items: center; border-radius: 16px; background: var(--logo-bg); color: var(--logo-ink);
+  }
+  [data-theme="simplefolio"] .sf-cert[data-issuer="Anthropic"] .sf-cert-logo { --logo-bg: var(--c-clay); --logo-ink: var(--c-clay-ink); }
+  [data-theme="simplefolio"] .sf-cert[data-issuer="Udemy"] .sf-cert-logo { --logo-bg: var(--c-magenta); --logo-ink: var(--c-magenta-ink); }
+  [data-theme="simplefolio"] .sf-cert[data-issuer="Stanford"] .sf-cert-logo { --logo-bg: #FFFFFF; box-shadow: inset 0 0 0 2px var(--sf-rule); }
+  [data-theme="simplefolio"] .sf-cert[data-issuer="Amazon"] .sf-cert-logo { --logo-bg: var(--c-yellow); --logo-ink: var(--c-yellow-ink); }
+  [data-theme="simplefolio"] .sf-cert[data-issuer="HashiCorp"] .sf-cert-logo { --logo-bg: var(--c-inv); --logo-ink: var(--c-inv-ink); }
+  [data-theme="simplefolio"] .sf-cert[data-issuer="edX"] .sf-cert-logo { --logo-bg: var(--c-teal); --logo-ink: var(--c-teal-ink); }
+  [data-theme="simplefolio"] .sf-cert-logo svg { width: 26px; height: 26px; }
+  [data-theme="simplefolio"] .sf-cert-logo img { width: 38px; height: 38px; object-fit: contain; }
+  [data-theme="simplefolio"] .sf-cert-logo span { font-weight: 800; }
+  [data-theme="simplefolio"] .sf-cert-year { grid-column: 2; grid-row: 1; justify-self: end; align-self: start; font-family: var(--sf-display-font); font-size: 26px; font-weight: 800; font-stretch: 78%; letter-spacing: -0.015em; line-height: 1; color: var(--sf-ink) !important; }
+  [data-theme="simplefolio"] .sf-cert strong { grid-column: 1 / -1; grid-row: 2; align-self: end; font-size: 15px; font-weight: 700; line-height: 1.25; color: var(--sf-ink); }
+  [data-theme="simplefolio"] .sf-cert-issuer { grid-column: 1 / -1; grid-row: 3; font-size: 13px; line-height: 1.3; color: var(--sf-muted); }
+
+  /* ---- Education and honors */
+  [data-theme="simplefolio"] .sf-edu > * { grid-row: 1; }
+  [data-theme="simplefolio"] .sf-edu .sf-xp-years { grid-column: 1 / span 2; }
+  [data-theme="simplefolio"] .sf-edu-info { grid-column: 3 / span 4; }
+  [data-theme="simplefolio"] .sf-edu-shot { grid-column: 7 / -1; }
+  [data-theme="simplefolio"] .sf-honor { grid-column: span 6; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 8px 28px; align-items: start; padding: clamp(22px, 2.3vw, 34px); }
+  [data-theme="simplefolio"] .sf-honor .sf-num { font-size: clamp(64px, 8vw, 132px); margin-left: -0.03em; }
+  [data-theme="simplefolio"] .sf-honor .sf-project-title { font-size: clamp(24px, 2.2vw, 34px); }
+  [data-theme="simplefolio"] .sf-honor .sf-project-lead { margin-bottom: 0; }
+
+  /* ---- Posts: an X tile, then the feed as one wide tile per post */
+  [data-theme="simplefolio"] .sf-posts-intro { grid-column: span 4; align-self: start; display: flex; flex-direction: column; align-items: flex-start; padding: clamp(24px, 2.6vw, 36px); }
+  [data-theme="simplefolio"] .sf-posts-x { width: clamp(64px, 8vw, 120px); height: auto; margin-bottom: clamp(40px, 7vw, 110px); }
+  [data-theme="simplefolio"] .sf-posts-label { margin: 0 0 8px; }
+  [data-theme="simplefolio"] .sf-posts-text { margin: 0 0 24px; font-family: var(--sf-display-font); font-size: clamp(24px, 2.4vw, 36px); font-weight: 800; font-stretch: 86%; line-height: 1.02; letter-spacing: -0.012em; color: var(--sf-ink); }
+  [data-theme="simplefolio"] .sf-posts-list { grid-column: span 8; display: grid; gap: var(--sf-gap); align-content: start; }
+  [data-theme="simplefolio"] .sf-post { padding: clamp(20px, 2.2vw, 30px); }
+  [data-theme="simplefolio"] .sf-post-head { display: flex; align-items: center; gap: 12px; margin-bottom: 16px; }
+  [data-theme="simplefolio"] .sf-post-avatar { width: 46px; height: 46px; border-radius: 50%; flex: none; }
+  [data-theme="simplefolio"] .sf-post-who { display: flex; flex-direction: column; min-width: 0; line-height: 1.3; }
+  [data-theme="simplefolio"] .sf-post-who b { display: inline-flex; align-items: center; gap: 4px; font-size: 16px; font-weight: 700; color: var(--sf-ink); }
+  [data-theme="simplefolio"] .sf-post-check { color: var(--c-blue); }
+  [data-theme="simplefolio"] .sf-post-who span { font-size: 13.5px; color: var(--sf-muted); }
+  [data-theme="simplefolio"] .sf-post-x { margin-left: auto; color: var(--sf-ink); display: grid; place-items: center; width: 42px; height: 42px; border-radius: 50%; background: var(--sf-glass-strong); transition: color 0.2s, background 0.2s; }
+  [data-theme="simplefolio"] .sf-post-x:hover { color: var(--sf-paper); background: var(--sf-ink); }
+  [data-theme="simplefolio"] .sf-post-text { margin: 0 0 18px; max-width: 46em; font-size: clamp(17px, 1.45vw, 21px); font-weight: 500; line-height: 1.42; color: var(--sf-ink); white-space: pre-line; overflow-wrap: anywhere; }
+  [data-theme="simplefolio"] .sf-post-text a { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 4px; text-decoration-color: var(--sf-primary); }
+  [data-theme="simplefolio"] .sf-post-photos { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-bottom: 16px; }
+  [data-theme="simplefolio"] .sf-post-photos a { display: block; overflow: hidden; border-radius: 16px; background: var(--sf-display); }
+  [data-theme="simplefolio"] .sf-post-photos a:only-child { grid-column: 1 / -1; }
+  [data-theme="simplefolio"] .sf-post-photos img { display: block; width: 100%; height: auto; }
+  [data-theme="simplefolio"] .sf-post-foot { display: flex; align-items: center; gap: 18px; font-size: 14px; font-weight: 500; color: var(--sf-muted); }
+  [data-theme="simplefolio"] .sf-post-foot a { margin-left: auto; color: var(--sf-ink); text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 4px; text-decoration-color: var(--sf-primary); }
+  [data-theme="simplefolio"] .sf-posts-fallback { min-height: 220px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; color: var(--sf-ink); font-size: 15px; font-weight: 600; }
+
+  /* ---- Contact: the cube lands in its own tile; the pitch; six ways to reach him; the flags */
+  [data-theme="simplefolio"] .sf-contact { color: var(--sf-ink); padding-bottom: 28px; }
+  [data-theme="simplefolio"] .sf-contact-cube { grid-column: 1 / span 4; grid-row: 1 / span 2; min-height: 400px; container-type: size; }
+  [data-theme="simplefolio"] .sf-contact-body { grid-column: 5 / -1; grid-row: 1; min-width: 0; padding: clamp(24px, 3vw, 44px); }
+  [data-theme="simplefolio"] .sf-contact-body .sf-section-title { margin-bottom: 16px; font-family: inherit; font-size: 15px; font-weight: 600; font-stretch: 100%; letter-spacing: 0; line-height: 1.3; color: var(--sf-ash); }
+  [data-theme="simplefolio"] .sf-contact-lede { max-width: 15em; margin: 0; font-family: var(--sf-display-font); font-size: clamp(34px, 4.7vw, 78px); font-weight: 800; font-stretch: 82%; line-height: 0.94; letter-spacing: -0.02em; color: var(--sf-ink); }
+  [data-theme="simplefolio"] .sf-contact-lede .sf-grad { white-space: nowrap; padding: 0 0.14em 0.04em; border-radius: 0.16em; background: var(--sf-primary); color: var(--sf-on-primary); font-weight: 800; }
+  [data-theme="simplefolio"] .sf-contact-links { grid-column: 5 / -1; grid-row: 2 / span 2; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--sf-gap); margin: 0; padding: 0; list-style: none; }
+  [data-theme="simplefolio"] .sf-contact-link { display: grid !important; grid-template-columns: 1fr auto; grid-template-rows: 1fr auto; gap: 18px 8px; height: 100%; min-height: 136px; padding: 18px 20px; }
+  [data-theme="simplefolio"] .sf-contact-link svg { grid-column: 1; grid-row: 1; width: 26px; height: 26px; }
+  [data-theme="simplefolio"] .sf-contact-link span { grid-column: 1 / -1; grid-row: 2; display: flex; flex-direction: column; min-width: 0; font-size: 16px; font-weight: 700; line-height: 1.25; overflow-wrap: anywhere; }
+  [data-theme="simplefolio"] .sf-contact-link em { margin-bottom: 2px; font-style: normal; font-size: 13px; font-weight: 500; color: var(--sf-ash); }
+  [data-theme="simplefolio"] .sf-contact-link b { grid-column: 2; grid-row: 1; display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; background: var(--t-ink); color: var(--t-bg); font-weight: 700; line-height: 1; transition: transform 0.3s cubic-bezier(0.2, 0.8, 0.2, 1); }
+  [data-theme="simplefolio"] .sf-contact-link:hover b { transform: translate(3px, -3px); }
+  [data-theme="simplefolio"] .sf-contact-foot { grid-column: 1 / span 4; grid-row: 3; display: grid; place-items: center; min-height: 136px; padding: 20px; }
+  [data-theme="simplefolio"] .sf-flags { font-size: clamp(30px, 3.4vw, 46px); letter-spacing: 0.12em; line-height: 1; }
+
+  /* Footer */
+  [data-theme="simplefolio"] .sf-footer { color: var(--sf-ink); padding: 0 0 var(--sf-pad); }
+  [data-theme="simplefolio"] .sf-footer .sf-container { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 0 6px; }
+  [data-theme="simplefolio"] .sf-back-to-top { display: grid; place-items: center; width: 48px; height: 48px; border-radius: 50%; background: var(--sf-wash); color: var(--sf-ink); transition: transform 0.25s cubic-bezier(0.2, 0.8, 0.2, 1), background-color 0.2s, color 0.2s; }
+  [data-theme="simplefolio"] .sf-back-to-top:hover { transform: translateY(-3px); background: var(--sf-ink); color: var(--sf-paper); }
+  [data-theme="simplefolio"] .sf-back-to-top:focus-visible { outline: 3px solid var(--sf-primary); outline-offset: 3px; }
+  [data-theme="simplefolio"] .sf-footer-text { color: var(--sf-muted); font-size: 14px; margin: 0; }
+
+  /* Skins keep their own surfaces: a hairline and their glass on every tile */
+  [data-theme="simplefolio"][data-skin] .sf-tile:not([class*="sf-tile--"]) { background-color: var(--sf-glass-strong); box-shadow: inset 0 0 0 1px var(--sf-rule); }
+  [data-theme="simplefolio"][data-skin] .sf-shot { box-shadow: inset 0 0 0 1px var(--sf-rule); }
+  [data-theme="simplefolio"][data-skin] :is(.sf-tools, .sf-topbar::before) { border-radius: var(--sf-r); }
+  /* Skin display faces run wider than the default's narrow numerals */
+  [data-theme="simplefolio"][data-skin] .sf-xp-years .sf-num { font-size: clamp(32px, 28cqw, 96px); }
+  [data-theme="simplefolio"][data-skin] .sf-num { font-stretch: 100%; }
+
+  /* ---- Tablet: six columns; the first screen is no longer one viewport tall */
+  @media (max-width: 1100px) {
+    [data-theme="simplefolio"] { --sf-tools-h: 48px; }
+    [data-theme="simplefolio"] .sf-hero { padding-top: calc(var(--sf-pad) + var(--sf-tools-h) + var(--sf-gap)); }
+    [data-theme="simplefolio"] .sf-hero-inner { grid-template-columns: repeat(6, minmax(0, 1fr)); grid-template-rows: none; grid-auto-rows: auto; height: auto; }
+    [data-theme="simplefolio"] .sf-hero .sf-tile { grid-area: auto; margin-top: 0; }
+    [data-theme="simplefolio"] .sf-t-prompt { grid-column: 1 / -1 !important; height: clamp(400px, 58svh, 560px); }
+    [data-theme="simplefolio"] .sf-hero .sf-t-cube { grid-column: span 3 !important; height: 320px; }
+    [data-theme="simplefolio"] .sf-t-portrait { grid-column: span 3 !important; height: 320px; }
+    [data-theme="simplefolio"] .sf-t-now { grid-column: span 4 !important; height: 150px; }
+    [data-theme="simplefolio"] .sf-t-contact { grid-column: span 2 !important; height: 150px; }
+    [data-theme="simplefolio"] .sf-t-years { grid-column: span 2 !important; height: 210px; }
+    [data-theme="simplefolio"] .sf-t-companies, [data-theme="simplefolio"] .sf-t-countries { grid-column: span 2 !important; height: 210px; flex-direction: column; align-items: flex-start; justify-content: space-between; padding: 18px 20px; }
+    [data-theme="simplefolio"] :is(.sf-t-companies, .sf-t-countries) .sf-num { font-size: min(46cqw, 50cqh); }
+    [data-theme="simplefolio"] .sf-t-gh { grid-column: span 3 !important; height: 240px; }
+    [data-theme="simplefolio"] .sf-t-post { grid-column: span 3 !important; height: 240px; }
+    [data-theme="simplefolio"] .sf-hero-title { --sf-hl-size: clamp(32px, min(10cqw, 15cqh), 88px); }
+    [data-theme="simplefolio"] .sf-tools { width: auto; }
+    [data-theme="simplefolio"] .sf-mode { width: 40px; flex: none; }
+    /* The tools size to their content here, so the switch shows its whole label. */
+    [data-theme="simplefolio"] .sf-mode.sf-design { width: auto; }
+    [data-theme="simplefolio"] .sf-design svg { display: block; }
+    [data-theme="simplefolio"] .sf-design-rest { display: inline; }
+    [data-theme="simplefolio"] .sf-hero--chat .sf-tools { width: auto; }
+    [data-theme="simplefolio"] .sf-hero--chat .sf-hero-inner { height: auto; }
+    [data-theme="simplefolio"] .sf-hero--chat .sf-t-prompt { height: calc(var(--sf-vvh, 100svh) - 2 * var(--sf-pad) - var(--sf-tools-h) - var(--sf-gap)); }
+    [data-theme="simplefolio"] .sf-hero--chat .sf-t-contact { grid-column: 1 / -1 !important; height: 110px; }
+
+    [data-theme="simplefolio"] .sf-about-photo { grid-column: 1 / span 5; min-height: 380px; }
+    [data-theme="simplefolio"] .sf-about-bio { grid-column: 6 / -1; }
+    [data-theme="simplefolio"] .sf-about-reach { grid-column: 6 / -1; }
+    [data-theme="simplefolio"] .sf-about-links { grid-column: 1 / -1; flex-direction: row; align-items: center; }
+    [data-theme="simplefolio"] .sf-about-list li, [data-theme="simplefolio"] .sf-about-list li:nth-child(n) { grid-column: span 6; font-size: 15.5px; }
+    [data-theme="simplefolio"] .sf-prod-info { grid-column: 1 / -1; }
+    [data-theme="simplefolio"] .sf-figure { grid-column: span 4; }
+    [data-theme="simplefolio"] .sf-prod-shot { grid-column: 1 / -1; grid-row: 3; }
+    [data-theme="simplefolio"] .sf-shot { min-height: 0; aspect-ratio: 16 / 10; }
+    [data-theme="simplefolio"] .sf-xp .sf-xp-years, [data-theme="simplefolio"] .sf-edu .sf-xp-years { grid-column: 1 / span 3; grid-row: 1; }
+    [data-theme="simplefolio"] .sf-xp .sf-xp-sheet, [data-theme="simplefolio"] .sf-edu .sf-edu-info { grid-column: 4 / -1; grid-row: 1; }
+    [data-theme="simplefolio"] .sf-xp .sf-xp-shot, [data-theme="simplefolio"] .sf-edu .sf-edu-shot { grid-column: 1 / -1; grid-row: 2; }
+    [data-theme="simplefolio"] .sf-xp-years .sf-num { font-size: clamp(40px, 30cqw, 110px); }
+    [data-theme="simplefolio"] .sf-career-entry, [data-theme="simplefolio"] .sf-career-short-roles, [data-theme="simplefolio"] .sf-career-short-roles + .sf-career-entry { grid-column: 1 / -1; }
+    [data-theme="simplefolio"] .sf-proj-shot, [data-theme="simplefolio"] .sf-proj-info { grid-column: 1 / -1; }
+    [data-theme="simplefolio"] .sf-gh { grid-template-columns: minmax(0, 1fr); }
+    [data-theme="simplefolio"] .sf-gh-chart { --sf-gh-gap: 3px; }
+    [data-theme="simplefolio"] .sf-cap, [data-theme="simplefolio"] .sf-cap:nth-child(n) { grid-column: span 6; }
+    [data-theme="simplefolio"] .sf-cap:nth-child(6) { grid-column: 1 / -1; grid-template-columns: minmax(0, 1fr); }
+    [data-theme="simplefolio"] .sf-cap:nth-child(6) :is(.sf-cap-title, .sf-cap-claim, .sf-cap-proof) { grid-row: auto; grid-column: 1; }
+    [data-theme="simplefolio"] .sf-cap:nth-child(6) .sf-cap-proof { margin-top: 18px; }
+    [data-theme="simplefolio"] .sf-cert { grid-column: span 4; min-height: 180px; }
+    [data-theme="simplefolio"] .sf-honor { grid-column: 1 / -1; }
+    [data-theme="simplefolio"] .sf-posts-intro, [data-theme="simplefolio"] .sf-posts-list { grid-column: 1 / -1; }
+    [data-theme="simplefolio"] .sf-posts-x { margin-bottom: 32px; }
+    [data-theme="simplefolio"] .sf-contact-cube { grid-column: 1 / span 5; grid-row: 1; min-height: 300px; }
+    [data-theme="simplefolio"] .sf-contact-body { grid-column: 6 / -1; }
+    [data-theme="simplefolio"] .sf-contact-links { grid-column: 1 / -1; grid-row: 2; }
+    [data-theme="simplefolio"] .sf-contact-foot { grid-column: 1 / -1; grid-row: 3; min-height: 96px; }
+    [data-theme="simplefolio"] .sf-browser-body { grid-template-columns: minmax(0, 1fr) 380px; }
+  }
+  @media (max-width: 980px) {
+    [data-theme="simplefolio"] .sf-topbar { left: var(--sf-pad); right: auto; margin: 0; }
+  }
+  @media (max-width: 900px) {
+    [data-theme="simplefolio"] .sf-topbar { padding: 0 18px 0 6px; }
+    [data-theme="simplefolio"] .sf-topbar-slot { width: 36px; }
+    [data-theme="simplefolio"] .sf-topbar-name { font-size: 16px; }
+    [data-theme="simplefolio"] .sf-topbar-sec { display: none; }
+  }
+  @media (max-width: 860px) {
+    [data-theme="simplefolio"] .sf-browser { width: 100vw; height: 100vh; height: 100dvh; border-radius: 0; box-shadow: none; }
+    [data-theme="simplefolio"] .sf-browser-bar { gap: 6px; height: 56px; padding: 0 8px 0 14px; }
+    [data-theme="simplefolio"] .sf-browser-bar > .sf-dot:not(.sf-dot--close) { display: none; }
+    [data-theme="simplefolio"] .sf-browser-nav { margin-left: 2px; }
+    [data-theme="simplefolio"] .sf-browser-url { margin: 0 2px; padding: 0 12px; }
+    [data-theme="simplefolio"] .sf-browser-url svg,
+    [data-theme="simplefolio"] .sf-browser-url .sf-url-tag { display: none; }
+    [data-theme="simplefolio"] .sf-browser-open { width: 38px; height: 38px; padding: 0; display: grid; place-items: center; font-size: 0; border-radius: 50%; }
+    [data-theme="simplefolio"] .sf-browser-open::after { content: "↗"; font-size: 15px; }
+    [data-theme="simplefolio"] .sf-browser-body { grid-template-columns: minmax(0, 1fr); grid-template-rows: 38% minmax(0, 1fr); gap: 10px; padding: 10px; }
+    [data-theme="simplefolio"] .sf-browser-title { font-size: 30px; }
+    [data-theme="simplefolio"] .sf-browser-offline span { font-size: 110px; }
+    [data-theme="simplefolio"] .sf-expand { display: none; }
+  }
+  /* ---- Phones: two columns, the prompt first. Cube and portrait share the row under it. */
+  @media (max-width: 640px) {
+    [data-theme="simplefolio"] { --sf-pad: 12px; --sf-gap: 10px; --sf-r: 24px; --sf-tools-h: 46px; }
+    [data-theme="simplefolio"] section { padding: 30px 0; }
+    [data-theme="simplefolio"] .sf-hero { padding: calc(var(--sf-pad) + var(--sf-tools-h) + var(--sf-gap)) var(--sf-pad) var(--sf-pad); }
+    [data-theme="simplefolio"] .sf-hero-inner { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    [data-theme="simplefolio"] .sf-t-prompt { height: clamp(380px, 54svh, 480px); }
+    [data-theme="simplefolio"] .sf-hero .sf-t-cube, [data-theme="simplefolio"] .sf-t-portrait { grid-column: span 1 !important; height: auto; aspect-ratio: 1 / 1.08; }
+    [data-theme="simplefolio"] .sf-pal { left: 14px; top: 12px; font-size: 12px; }
+    [data-theme="simplefolio"] .sf-pal-dots { left: 12px; bottom: 10px; gap: 3px; }
+    [data-theme="simplefolio"] .sf-pal-dot { width: 14px; height: 14px; }
+    [data-theme="simplefolio"] .sf-t-cube .sf-hero-mark { width: min(64cqw, 60cqh); }
+    [data-theme="simplefolio"] .sf-t-years { grid-column: 1 !important; grid-row: span 2 !important; height: auto; padding: 16px; }
+    [data-theme="simplefolio"] .sf-t-years .sf-num { font-size: min(60cqw, 52cqh); }
+    [data-theme="simplefolio"] .sf-t-years .sf-t-sub { font-size: 16px; }
+    [data-theme="simplefolio"] .sf-t-companies, [data-theme="simplefolio"] .sf-t-countries { grid-column: 2 !important; height: 100px; flex-direction: row; align-items: center; justify-content: flex-start; padding: 10px 14px; gap: 10px; }
+    [data-theme="simplefolio"] :is(.sf-t-companies, .sf-t-countries) .sf-num { font-size: min(40cqw, 70cqh); }
+    [data-theme="simplefolio"] :is(.sf-t-companies, .sf-t-countries) .sf-t-sub { font-size: 12.5px; }
+    [data-theme="simplefolio"] .sf-t-now { grid-column: 1 / -1 !important; height: 138px; }
+    [data-theme="simplefolio"] .sf-t-now strong { font-size: 19px; }
+    [data-theme="simplefolio"] .sf-t-gh { grid-column: 1 / -1 !important; height: 190px; padding: 16px; }
+    [data-theme="simplefolio"] .sf-t-gh .sf-num { font-size: min(22cqw, 40cqh); }
+    [data-theme="simplefolio"] .sf-heat { gap: 1.5px; }
+    [data-theme="simplefolio"] .sf-heat i { border-radius: 1px; }
+    [data-theme="simplefolio"] .sf-t-post { grid-column: 1 / -1 !important; height: 250px; }
+    [data-theme="simplefolio"] .sf-t-contact { grid-column: 1 / -1 !important; height: 116px; }
+    [data-theme="simplefolio"] .sf-who em { display: none; }
+    [data-theme="simplefolio"] .sf-who { flex-direction: column; gap: 0; }
+    [data-theme="simplefolio"] .sf-hero-title { --sf-hl-size: clamp(30px, min(12.6cqw, 10.4cqh), 50px); --sf-hl-lh: 1.02; --sf-hl-lines: 4; }
+    [data-theme="simplefolio"] .sf-suggest { flex-wrap: nowrap; overflow-x: auto; margin-right: -20px; padding-right: 20px; scrollbar-width: none; }
+    [data-theme="simplefolio"] .sf-suggest-q { flex: none; font-size: 13.5px; padding: 9px 13px; }
+    [data-theme="simplefolio"] .sf-tools { padding: 5px; gap: 2px; }
+    [data-theme="simplefolio"] .sf-mode { width: 38px; }
+    [data-theme="simplefolio"] .sf-mode.sf-design { width: 38px; padding: 0; }
+    [data-theme="simplefolio"] .sf-design-label { display: none; }
+    [data-theme="simplefolio"] .sf-topbar { gap: 8px; padding: 0 14px 0 5px; }
+    [data-theme="simplefolio"] .sf-topbar-slot { width: 32px; }
+    [data-theme="simplefolio"] .sf-topbar .sf-topbar-name { font-size: 15px; max-width: calc(100vw - 252px); overflow: hidden; text-overflow: ellipsis; }
+
+    [data-theme="simplefolio"] .sf-head { flex-direction: column; align-items: flex-start; gap: 8px; margin-bottom: 16px; }
+    [data-theme="simplefolio"] .sf-head-note { margin: 0; text-align: left; }
+    [data-theme="simplefolio"] .sf-bento:not(.sf-hero-inner) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    [data-theme="simplefolio"] .sf-about-photo { grid-column: 1 / -1; grid-row: auto; min-height: 0; aspect-ratio: 1 / 1.05; }
+    [data-theme="simplefolio"] .sf-about-bio, [data-theme="simplefolio"] .sf-about-reach, [data-theme="simplefolio"] .sf-about-links { grid-column: 1 / -1; }
+    [data-theme="simplefolio"] .sf-about-links { flex-direction: column; align-items: flex-start; }
+    [data-theme="simplefolio"] .sf-about-list li, [data-theme="simplefolio"] .sf-about-list li:nth-child(n) { grid-column: 1 / -1; padding: 46px 20px 20px; }
+    [data-theme="simplefolio"] .sf-about-list li::before { left: 20px; top: 20px; }
+    [data-theme="simplefolio"] .sf-prod-info { grid-column: 1 / -1; }
+    [data-theme="simplefolio"] .sf-figure { grid-column: span 1; min-height: 140px; padding: 16px; }
+    [data-theme="simplefolio"] .sf-figure:nth-of-type(4) { grid-column: 1 / -1; grid-row: 3; min-height: 120px; }
+    [data-theme="simplefolio"] .sf-figure:nth-of-type(4) .sf-num { font-size: clamp(40px, 22cqw, 92px); }
+    [data-theme="simplefolio"] .sf-prod-shot { grid-row: 4; }
+    [data-theme="simplefolio"] .sf-shot { aspect-ratio: 4 / 4.4; }
+    [data-theme="simplefolio"] .sf-shot:has(.sf-shot-body) { aspect-ratio: auto; min-height: 300px; }
+    [data-theme="simplefolio"] .sf-shot-bar { height: 40px; padding: 0 14px; }
+    [data-theme="simplefolio"] .sf-xp .sf-xp-years, [data-theme="simplefolio"] .sf-edu .sf-xp-years { grid-column: 1 / -1; grid-row: 1; flex-direction: row; align-items: center; justify-content: flex-start; gap: 14px; padding: 16px 20px; }
+    [data-theme="simplefolio"] .sf-xp-years .sf-num { font-size: clamp(40px, 18cqw, 80px); }
+    [data-theme="simplefolio"] .sf-xp-years i { flex: none; width: 28px; height: 8px; min-height: 0; margin: 0; }
+    [data-theme="simplefolio"] .sf-xp .sf-xp-shot, [data-theme="simplefolio"] .sf-edu .sf-edu-shot { grid-row: 2; }
+    [data-theme="simplefolio"] .sf-xp .sf-xp-sheet, [data-theme="simplefolio"] .sf-edu .sf-edu-info { grid-column: 1 / -1; grid-row: 3; }
+    [data-theme="simplefolio"] .sf-short-role-list { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px 12px; }
+    [data-theme="simplefolio"] .sf-career-short-roles { padding: 20px; }
+    [data-theme="simplefolio"] .sf-cap, [data-theme="simplefolio"] .sf-cap:nth-child(n) { grid-column: 1 / -1; }
+    [data-theme="simplefolio"] .sf-cap:nth-child(6) .sf-cap-proof { grid-template-columns: minmax(0, 1fr); }
+    [data-theme="simplefolio"] .sf-cert { grid-column: span 1; min-height: 190px; padding: 14px; }
+    [data-theme="simplefolio"] .sf-cert-logo { width: 44px; height: 44px; border-radius: 14px; }
+    [data-theme="simplefolio"] .sf-cert strong { font-size: 14px; }
+    [data-theme="simplefolio"] .sf-honor { grid-template-columns: minmax(0, 1fr); }
+    [data-theme="simplefolio"] .sf-post-photos { grid-template-columns: minmax(0, 1fr); }
+    [data-theme="simplefolio"] .sf-contact-cube { grid-column: 1 / -1; min-height: 0; aspect-ratio: 1 / 0.8; }
+    [data-theme="simplefolio"] .sf-contact-body { grid-column: 1 / -1; grid-row: 2; }
+    [data-theme="simplefolio"] .sf-contact-links { grid-row: 3; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    [data-theme="simplefolio"] .sf-contact-link { min-height: 124px; padding: 14px 16px; }
+    [data-theme="simplefolio"] .sf-contact-link span { font-size: 12.5px; letter-spacing: -0.01em; }
+    [data-theme="simplefolio"] .sf-contact-foot { grid-row: 4; }
+    [data-theme="simplefolio"] .sf-gh-chart { --sf-gh-gap: 3px; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    html:has([data-theme="simplefolio"]) { scroll-behavior: auto; }
+    [data-theme="simplefolio"] *, [data-theme="simplefolio"] *::before, [data-theme="simplefolio"] *::after { transition: none !important; animation: none !important; }
+  }
+
+  /* Print: only the plain résumé (.sf-cv). One column, black on white, standard
+     headings and system fonts so ATS parsers and PDF text extraction read it cleanly. */
+  @media print {
+    @page { size: A4; margin: 14mm 16mm; }
+    html:has([data-theme="simplefolio"]), html:has([data-theme="simplefolio"]) body { background: #fff !important; color: #000 !important; color-scheme: light !important; }
+    [data-theme="simplefolio"] { background: #fff !important; color: #000; text-align: left; font-family: Arial, Helvetica, sans-serif; overflow: visible; }
+    [data-theme="simplefolio"] > :not(.sf-cv) { display: none !important; }
+    [data-theme="simplefolio"] .sf-cv { display: block; font-size: 10pt; line-height: 1.4; color: #000; }
+    [data-theme="simplefolio"] .sf-cv h1 { margin: 0; font-size: 20pt; font-weight: 700; letter-spacing: 0; }
+    [data-theme="simplefolio"] .sf-cv-title { margin: 2pt 0 4pt; font-size: 11.5pt; font-weight: 700; }
+    [data-theme="simplefolio"] .sf-cv-contact { margin: 0 0 10pt; padding-bottom: 8pt; border-bottom: 1pt solid #000; font-size: 9.5pt; }
+    [data-theme="simplefolio"] .sf-cv section { margin: 0 0 10pt; padding: 0; }
+    [data-theme="simplefolio"] .sf-cv h2 { margin: 0 0 5pt; padding-bottom: 2pt; border-bottom: 0.5pt solid #777; font-size: 11pt; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; break-after: avoid; }
+    [data-theme="simplefolio"] .sf-cv h3 { margin: 0; font-size: 10.5pt; font-weight: 700; break-after: avoid; }
+    [data-theme="simplefolio"] .sf-cv p { margin: 0 0 4pt; font-size: 10pt; }
+    [data-theme="simplefolio"] .sf-cv-meta { font-style: italic; }
+    [data-theme="simplefolio"] .sf-cv ul { margin: 2pt 0 0; padding-left: 14pt; list-style: disc; }
+    [data-theme="simplefolio"] .sf-cv li { margin: 0 0 2pt; font-size: 10pt; }
+    [data-theme="simplefolio"] .sf-cv-job { margin-bottom: 8pt; break-inside: avoid-page; }
+    [data-theme="simplefolio"] .sf-cv-skill { margin-bottom: 2pt; }
+  }
+</style>

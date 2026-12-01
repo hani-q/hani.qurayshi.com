@@ -1,0 +1,1948 @@
+---
+// Poster layout: every section is a full-bleed sheet of one flat colour from the HQ mark's
+// palettes, set in Archivo (one variable family: condensed black for display, normal width for
+// text). Sheets are sticky and slide over one another; depth comes from overlap, scale and
+// hard offset shadows. Light ("on white paper") by default; dark deepens the same colours on
+// black and persists in localStorage ("sf-mode"). The theme menu beside the toggle swaps the
+// colours and fonts for one of the HQ wallpaper skins (src/styles/skins.css, "sf-skin").
+import { resume, rfc1925Truths } from "../../data/resume";
+import {
+  skillCategories,
+  certifications,
+  education,
+  experienceSections,
+  experienceByCompany,
+  countries,
+  stats,
+  summaryText,
+  githubUrl,
+  companySites,
+  twitterHandle,
+  ghWeeks,
+  ghTotal,
+  ghMonthLabels,
+  hasContributions,
+} from "../../data/derive";
+import anthropicLogo from "../../assets/logos/anthropic.svg?raw";
+import udemyLogo from "../../assets/logos/udemy.svg?raw";
+import hashicorpLogo from "../../assets/logos/hashicorp.svg?raw";
+import edxLogo from "../../assets/logos/edx.svg?raw";
+import awsLogo from "../../assets/logos/amazonwebservices.svg?raw";
+import posts from "../../data/posts.json";
+import hqLogo from "../../data/hq-logo.json";
+import AskChat from "../AskChat.astro";
+import "../../styles/chat-poster.css";
+import { products, openSource } from "../../data/projects";
+import { skins } from "../../data/skins";
+import { designs } from "../../data/designs";
+import { hqMark } from "../../data/hq-mark";
+import { welcomes, welcomeBefore, welcomeAfter, tidbits, truths, capabilities } from "../../data/site-copy";
+import "../../styles/skins.css";
+
+const firstYear = (s: string) => s.match(/\d{4}/)?.[0] ?? "";
+
+// Issuer logos: Simple Icons (CC0) drawn in the text colour; Stanford's Block S
+// is a raster from identity.stanford.edu and keeps its own colours.
+const issuerLogos: Record<string, { svg?: string; img?: string }> = {
+  Anthropic: { svg: anthropicLogo },
+  Udemy: { svg: udemyLogo },
+  HashiCorp: { svg: hashicorpLogo },
+  edX: { svg: edxLogo },
+  "Amazon Web Services (AWS)": { svg: awsLogo },
+  "Stanford University": { img: "/logos/stanford.png" },
+};
+
+const companies = experienceSections.flatMap((section) => section.companies).map((group, index) => {
+  const newest = group.roles[0];
+  const oldest = group.roles[group.roles.length - 1];
+  const start = oldest.period.split(" - ")[0] ?? "";
+  const end = newest.period.split(" - ")[1] ?? "";
+  const startYear = firstYear(start);
+  const endYear = end === "Present" ? "Present" : firstYear(end);
+  return {
+    ...group,
+    id: `sf-job-${index}`,
+    range: `${start} – ${end}`,
+    years: startYear === endYear ? startYear : `${startYear}–${endYear}`,
+    location: newest.location,
+    presentation: newest.presentation,
+    highlights: group.roles.reduce((n, r) => n + r.bullets.length, 0),
+    initial: group.company.charAt(0),
+    tone: ["teal", "navy", "light"][index % 3],
+    site: companySites[group.company] ?? { label: group.company },
+  };
+});
+const featuredCompanies = companies.filter((company) => company.presentation === "featured");
+const companyCards = new Map(companies.map((company) => [company.company, company]));
+// The Experience sheet opens with the whole career as a line-up, newest first.
+const lineup = experienceByCompany.map((group) => companyCards.get(group.company)!);
+// Sheet colours: one flat colour per featured employer, and one per capability block.
+const jobTones = ["sf-c-green", "sf-c-paper", "sf-c-magenta", "sf-c-teal"];
+const capTones = ["sf-c-red", "sf-c-yellow", "sf-c-blue", "sf-c-green", "sf-c-magenta", "sf-c-orange"];
+const statTones = ["sf-c-yellow", "sf-c-red", "sf-c-paper", "sf-c-green"];
+// Giant titles span their sheet: the width axis is picked from the length (short words set
+// wide, long ones condensed) so every title lands at a similar height. --tw is the title's
+// width in em, estimated here and measured by the script once the font is in.
+const fit = (text: string) => {
+  const per = Math.min(0.88, Math.max(0.415, 6 / text.length));
+  const stretch = Math.round(62 + ((per - 0.415) / 0.465) * 63);
+  return `--ts: ${stretch}%; --tw: ${(text.length * per).toFixed(2)}`;
+};
+// Section links along the bottom of the hero.
+const nav = [
+  ["sf-about", "About"], ["sf-products", "Products"], ["sf-experience", "Experience"], ["sf-open-source", "Open source"],
+  ["sf-skills", "Capabilities"], ["sf-certifications", "Certifications"], ["sf-education", "Education"],
+  ["sf-honors", "Honors"], ["sf-posts", "Posts"], ["sf-contact", "Contact"],
+];
+const certYears = certifications.map((c) => Number(c.year)).filter(Boolean);
+const compactExperienceSections = experienceSections.slice(1).map((section) => ({
+  ...section,
+  entries: section.entries.map((entry) => entry.kind === "company"
+    ? { kind: entry.kind, company: companyCards.get(entry.company.company)! }
+    : { ...entry, roles: entry.roles.map((role) => ({ ...role, companyId: companyCards.get(role.company)!.id })) }),
+}));
+
+const socials = [
+  { label: "X (Twitter)", href: resume.twitter, path: "M18.9 1.2h3.7l-8 9.2L24 22.8h-7.4l-5.8-7.6-6.6 7.6H.5l8.6-9.8L0 1.2h7.6l5.2 6.9 6.1-6.9Zm-1.3 19.4h2L6.5 3.2H4.3l13.3 17.4Z" },
+  { label: "LinkedIn", href: resume.linkedin, path: "M20.45 20.45h-3.56v-5.57c0-1.33-.02-3.04-1.85-3.04-1.85 0-2.14 1.45-2.14 2.94v5.67H9.35V9h3.41v1.56h.05c.48-.9 1.64-1.85 3.37-1.85 3.6 0 4.27 2.37 4.27 5.46v6.28ZM5.34 7.43a2.06 2.06 0 1 1 0-4.13 2.06 2.06 0 0 1 0 4.13ZM7.12 20.45H3.56V9h3.56v11.45ZM22.22 0H1.77C.79 0 0 .77 0 1.73v20.54C0 23.23.79 24 1.77 24h20.45c.98 0 1.78-.77 1.78-1.73V1.73C24 .77 23.2 0 22.22 0Z" },
+  { label: "GitHub", href: githubUrl, path: "M12 .5C5.65.5.5 5.65.5 12c0 5.08 3.29 9.39 7.86 10.91.58.1.79-.25.79-.56v-1.96c-3.2.7-3.87-1.54-3.87-1.54-.52-1.33-1.28-1.69-1.28-1.69-1.04-.71.08-.7.08-.7 1.15.08 1.76 1.18 1.76 1.18 1.03 1.76 2.69 1.25 3.35.96.1-.75.4-1.25.73-1.54-2.55-.29-5.24-1.28-5.24-5.69 0-1.26.45-2.29 1.18-3.09-.12-.29-.51-1.46.11-3.05 0 0 .97-.31 3.17 1.18a11 11 0 0 1 5.77 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.11 3.05.74.8 1.18 1.83 1.18 3.09 0 4.42-2.69 5.39-5.25 5.68.41.36.78 1.06.78 2.14v3.17c0 .31.21.67.8.56A11.5 11.5 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5Z" },
+];
+
+
+
+// Contact tiles: each opens its channel. Stroke icons for mail/phone, brand marks reuse socials.
+const strokeIcon = (d: string) => ({ d, stroke: true });
+const contactLinks = [
+  { kind: "Work", value: resume.workEmail, href: `mailto:${resume.workEmail}`, icon: strokeIcon("M3.5 5.5h17v13h-17z M4 6.5l8 6.2 8-6.2"), external: false },
+  { kind: "Personal", value: resume.email, href: `mailto:${resume.email}`, icon: strokeIcon("M3.5 5.5h17v13h-17z M4 6.5l8 6.2 8-6.2"), external: false },
+  { kind: "Phone", value: resume.phone, href: `tel:${resume.phone}`, icon: strokeIcon("M6.8 3.5h2.9l1.4 3.8-1.9 1.2a10.5 10.5 0 0 0 5.3 5.3l1.2-1.9 3.8 1.4v2.9a1.9 1.9 0 0 1-2.1 1.9A15.6 15.6 0 0 1 4.9 5.6a1.9 1.9 0 0 1 1.9-2.1Z"), external: false },
+  ...socials.map((s) => ({
+    kind: s.label.replace(" (Twitter)", ""),
+    value: s.href.replace(/^https?:\/\/(www\.)?/, "").replace(/\/$/, ""),
+    href: s.href,
+    icon: { d: s.path, stroke: false },
+    external: true,
+  })),
+];
+
+// Contribution levels by quartile of active days, so a busy year still shows contrast.
+const ghActive = ghWeeks.flatMap((w) => w.contributionDays.map((d) => d.contributionCount)).filter((n) => n > 0).sort((a, b) => a - b);
+const ghQuart = [0.25, 0.5, 0.75].map((q) => ghActive[Math.floor(q * (ghActive.length - 1))] ?? 0);
+const ghCellLevel = (n: number) => (n === 0 ? 0 : n <= ghQuart[0] ? 1 : n <= ghQuart[1] ? 2 : n <= ghQuart[2] ? 3 : 4);
+
+const highlights = resume.overview.highlights.slice(0, 4);
+const year = new Date().getFullYear();
+const tiltAttrs = { "data-sf-tilt": "" };
+const skinIds = skins.map((s) => s.id);
+// Each skin's Google Fonts stylesheet, added to the page only when that skin is chosen.
+const skinFonts = Object.fromEntries(skins.filter((s) => s.fonts).map((s) => [s.id, `https://fonts.googleapis.com/css2?${s.fonts}&display=swap`]));
+// The other layout, for the switch in the tools.
+const otherDesign = designs.find((d) => d.id !== "poster")!;
+---
+
+<div data-theme="simplefolio" data-design="poster" data-hq-palettes={JSON.stringify(hqLogo.palettes)} data-mode="light" class="sf-root" id="sf-top" data-cv-title={`${resume.officialName} - Resume`}>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&display=swap" rel="stylesheet" />
+  <script is:inline define:vars={{ skinIds, skinFonts }}>
+    (function () {
+      var root = document.querySelector('[data-theme="simplefolio"]');
+      if (!root) return;
+      // A skin's fonts load the first time it is used (the theme menu calls this too).
+      window.sfLoadSkinFont = function (id) {
+        if (!skinFonts[id] || document.getElementById('sf-font-' + id)) return;
+        var link = document.createElement('link');
+        link.id = 'sf-font-' + id; link.rel = 'stylesheet'; link.href = skinFonts[id];
+        document.head.appendChild(link);
+      };
+      try {
+        if (localStorage.getItem('sf-mode') === 'dark') root.setAttribute('data-mode', 'dark');
+        var skin = localStorage.getItem('sf-skin');
+        if (skin && skin !== 'default' && skinIds.indexOf(skin) !== -1) { root.setAttribute('data-skin', skin); window.sfLoadSkinFont(skin); }
+      } catch (e) {}
+      // The hero headline types itself in (src/scripts/chat/chat.ts); hide it until then.
+      if (!matchMedia('(prefers-reduced-motion: reduce)').matches) root.classList.add('sf-typing');
+    })();
+  </script>
+
+  <div class="sf-ambient" aria-hidden="true"></div>
+
+  <header class="sf-topbar" aria-hidden="true">
+    <span class="sf-topbar-slot" style={`aspect-ratio: ${hqLogo.viewBox[2]} / ${hqLogo.viewBox[3]}`}>
+      <a class="sf-brand sf-brand--bar" href="#sf-top" tabindex="-1" title={resume.officialName}><svg viewBox={hqLogo.viewBox.join(" ")} aria-hidden="true" set:html={hqMark("b")} /></a>
+    </span>
+    <span class="sf-topbar-id">
+      <span class="sf-topbar-name" title={resume.officialName}>{resume.name}</span>
+      <span class="sf-topbar-sec" data-sf-sec><span class="sf-topbar-sep"></span><span class="sf-topbar-roll"></span></span>
+    </span>
+  </header>
+  <div class="sf-tools">
+  <a class="sf-mode sf-design" href={otherDesign.path} data-sf-design={otherDesign.id} aria-label={`Switch design: see the ${otherDesign.name} version of this site`} title={`See the ${otherDesign.name} version`}>
+    <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3 4 7l4 4M4 7h16M16 21l4-4-4-4M20 17H4" /></svg>
+    <span class="sf-design-label">Switch<span class="sf-design-rest"> design</span></span>
+  </a>
+  <button type="button" class="sf-mode sf-print" aria-label="Print or save résumé as PDF" title="Print Résumé (PDF)">
+    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9V3h12v6" /><rect x="3" y="9" width="18" height="8" rx="1" /><path d="M6 14h12v7H6z" /></svg>
+  </button>
+  <button type="button" class="sf-mode sf-skin-btn" popovertarget="sf-skins" aria-label="Choose theme" title="Theme">
+    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18c1 0 1.6-.8 1.6-1.7 0-.5-.2-.9-.5-1.2-.3-.3-.5-.7-.5-1.2 0-.9.8-1.7 1.7-1.7H16a5 5 0 0 0 5-5C21 6.2 17 3 12 3Z" /><circle cx="7.5" cy="11" r="1.1" fill="currentColor" stroke="none" /><circle cx="10.5" cy="7.2" r="1.1" fill="currentColor" stroke="none" /><circle cx="15" cy="7.6" r="1.1" fill="currentColor" stroke="none" /></svg>
+  </button>
+  <div id="sf-skins" class="sf-skins" popover aria-label="Themes">
+    <p class="sf-skins-label">Theme</p>
+    {skins.map((s) => (
+      <button type="button" class="sf-skin" data-skin-pick={s.id} aria-pressed={s.id === "default" ? "true" : "false"}>
+        <span class="sf-skin-chip" style={`--a: ${s.swatch[0]}; --b: ${s.swatch[1]}; --c: ${s.swatch[2]}`} aria-hidden="true"></span>{s.name}
+      </button>
+    ))}
+  </div>
+  <button type="button" class="sf-mode" id="sf-mode" aria-label="Switch to light mode" aria-pressed="false">
+    <svg class="sf-mode-sun" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4.5" /><path d="M12 1.5v2.5M12 20v2.5M1.5 12H4M20 12h2.5M4.6 4.6l1.8 1.8M17.6 17.6l1.8 1.8M4.6 19.4l1.8-1.8M17.6 6.4l1.8-1.8" /></svg>
+    <svg class="sf-mode-moon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.5 14.2A8.5 8.5 0 1 1 9.8 3.5a6.8 6.8 0 0 0 10.7 10.7Z" /></svg>
+  </button>
+  </div>
+
+  <!-- Print-only résumé: plain single column with standard headings so ATS parsers read it cleanly -->
+  <article class="sf-cv" aria-hidden="true">
+    <header>
+      <h1>{resume.officialName}</h1>
+      <p class="sf-cv-title">{resume.title}</p>
+      <p class="sf-cv-contact">
+        {resume.phone} | {resume.workEmail} | {resume.email}<br />
+        {resume.linkedin.replace(/^https?:\/\/(www\.)?/, "").replace(/\/$/, "")} | {githubUrl.replace(/^https?:\/\//, "")}
+      </p>
+    </header>
+    <section>
+      <h2>Professional Summary</h2>
+      <p>{summaryText}</p>
+    </section>
+    {experienceSections.map((section) => (
+      <section>
+        <h2>{section.title}</h2>
+        {section.entries.map((entry) => entry.kind === "short-roles" ? (
+          <div class="sf-cv-job sf-cv-short-roles">
+            <h3>{entry.label}</h3>
+            {entry.roles.map((job) => (
+              <p class="sf-cv-meta"><strong>{job.company}</strong> — {job.title} | {job.period}</p>
+            ))}
+          </div>
+        ) : (
+          <div class="sf-cv-job">
+            <h3>{entry.company.company}</h3>
+            {entry.company.roles.map((job) => (
+              <div>
+                <p class="sf-cv-meta"><strong>{job.title}</strong>{job.employmentType && ` · ${job.employmentType}`} | {job.location} | {job.period}</p>
+                {(job.summaryBullets ?? job.bullets).length > 0 && <ul>{(job.summaryBullets ?? job.bullets).map((bullet) => <li>{bullet}</li>)}</ul>}
+              </div>
+            ))}
+          </div>
+        ))}
+      </section>
+    ))}
+    <section>
+      <h2>Products and Open Source</h2>
+      {[...products, ...openSource].map((pr) => (
+        <div class="sf-cv-job">
+          <h3>{pr.name}</h3>
+          <p class="sf-cv-meta">{pr.role} | {pr.where} | {pr.site.url ? pr.site.url.replace(/^https?:\/\//, "") : pr.site.label}</p>
+          <p>{pr.summary}</p>
+        </div>
+      ))}
+    </section>
+    <section>
+      <h2>Skills</h2>
+      {skillCategories.map((cat) => <p class="sf-cv-skill"><strong>{cat.label}:</strong> {cat.items.join(", ")}</p>)}
+    </section>
+    <section>
+      <h2>Certifications</h2>
+      <ul>{certifications.map((c) => <li>{c.name}, {c.issuer} ({c.year})</li>)}</ul>
+    </section>
+    <section>
+      <h2>Education</h2>
+      <p><strong>{education.degree} (Major: {education.major})</strong><br />{education.school}, {education.location} | {education.year}</p>
+    </section>
+    <section>
+      <h2>Honors &amp; Awards</h2>
+      {resume.honors.map((honor) => (
+        <div class="sf-cv-job">
+          <h3>{honor.title}</h3>
+          <p class="sf-cv-meta">{honor.issuer} | {honor.date}</p>
+          <p>{honor.description}</p>
+        </div>
+      ))}
+    </section>
+    <section>
+      <h2>Volunteer Experience</h2>
+      <p><strong>{resume.involvement.role}</strong>, {resume.involvement.organization} | {resume.involvement.period}</p>
+    </section>
+  </article>
+
+  <!-- Hero -->
+  <section class="sf-sheet sf-hero" id="sf-hero">
+    <p class="sf-hero-mast"><b title={resume.officialName}>{resume.name}</b><span>{resume.title}</span></p>
+    <div class="sf-hero-inner">
+      <div class="sf-hero-copy">
+      <h1 class="sf-hero-title" data-sf-welcomes={JSON.stringify(welcomes)} data-sf-tidbits={JSON.stringify(tidbits)} data-sf-truths={JSON.stringify(truths)}><span class="sf-welcome">{welcomeBefore}<span class="sf-grad sf-hero-name" title={resume.officialName}>{resume.name}</span>{welcomeAfter}</span></h1>
+      <AskChat />
+      </div>
+      <div class="sf-hero-mark" aria-hidden="true" style={`aspect-ratio: ${hqLogo.viewBox[2]} / ${hqLogo.viewBox[3]}`}><span class="sf-brand sf-brand--hero"><svg viewBox={hqLogo.viewBox.join(" ")} set:html={hqMark("h")} /></span></div>
+    </div>
+    <nav class="sf-hero-nav" aria-label="Sections">
+      {nav.map(([id, label]) => <a href={`#${id}`}>{label}</a>)}
+    </nav>
+  </section>
+
+  <!-- About -->
+  <section class="sf-sheet sf-c-blue sf-about" id="sf-about">
+    <h2 class="sf-section-title" data-sf-fit style={fit("About Me")}>About Me</h2>
+    <div class="sf-about-grid">
+      <div class="sf-about-image">
+        <div class="sf-portrait" data-sf-portrait>
+          <img src={resume.profileImage} alt={`Portrait of ${resume.name}`} width="340" height="340" loading="eager" />
+          <span class="sf-lens" aria-hidden="true"><span class="sf-lens-view" style={`background-image: url(${resume.profileImage})`}></span></span>
+        </div>
+      </div>
+      <div class="sf-about-info">
+        <p class="sf-about-text sf-lead">I'm {resume.officialName}, and I go by <span title={resume.officialName}>{resume.name}</span> or <span title={resume.officialName}>{resume.nickname}</span>. {summaryText}</p>
+        <ul class="sf-about-list">
+          {highlights.map((h) => <li>{h}</li>)}
+        </ul>
+        <span class="sf-about-actions">
+          <button type="button" class="sf-cta sf-cta--resume sf-print" aria-label="View résumé (print or save as PDF)">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z" /><path d="M14 3v5h5M9 13h6M9 17h6" /></svg>
+            Résumé
+          </button>
+          {["LinkedIn", "X (Twitter)"].map((l) => socials.find((s) => s.label === l)!).map((s) => (
+            <a class="sf-cta sf-cta--resume sf-icon-btn" href={s.href} target="_blank" rel="noreferrer" aria-label={s.label} title={s.label}>
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d={s.path} /></svg>
+            </a>
+          ))}
+        </span>
+      </div>
+    </div>
+    <ul class="sf-stats">
+      <li class={`sf-blk sf-stat ${statTones[0]}`}><b class="sf-big">{stats.years}+</b><span>years</span><em>in networks, cloud and security</em></li>
+      <li class={`sf-blk sf-stat ${statTones[1]}`}><b class="sf-big">{stats.companies}</b><span>companies</span><em>from startups to telecom operators serving millions of subscribers</em></li>
+      <li class={`sf-blk sf-stat ${statTones[2]}`}><b class="sf-big">{stats.countries}</b><span>countries</span><em>{countries.join(", ")}</em></li>
+      <li class={`sf-blk sf-stat ${statTones[3]}`}><b class="sf-big">{stats.certifications}</b><span>certifications</span><em>three of them from AWS</em></li>
+    </ul>
+    <svg class="sf-svg-defs" width="0" height="0" aria-hidden="true">
+      <filter id="sf-liquid" x="-10%" y="-10%" width="120%" height="120%">
+        <feTurbulence type="fractalNoise" baseFrequency="0.011" numOctaves="2" seed="7" result="noise" />
+        <feDisplacementMap in="SourceGraphic" in2="noise" scale="16" xChannelSelector="R" yChannelSelector="G" />
+      </filter>
+    </svg>
+  </section>
+
+  <!-- Products: what ArkaType ships -->
+  <section class="sf-sheet sf-c-yellow" id="sf-products">
+    <h2 class="sf-section-title" data-sf-fit style={fit("Products")}>Products</h2>
+    {products.map((pr) => (
+      <div class="sf-feature sf-project">
+        <div class="sf-feature-text">
+          <h3 class="sf-big sf-feature-title">{pr.name}</h3>
+          <p class="sf-meta"><span class="sf-chip">{pr.when}</span><span>{pr.where}</span></p>
+          <p class="sf-lead">{pr.summary}</p>
+          <div class="sf-project-actions">
+            <button type="button" class="sf-cta sf-cta--hero" data-sf-open={pr.id}>Open Product</button>
+            <a class="sf-cta sf-cta--link" href="https://www.arka-type.com/" target="_blank" rel="noreferrer">ArkaType ↗</a>
+          </div>
+        </div>
+        <div class="sf-feature-shot">
+          <button type="button" class="sf-shot-link" data-sf-open={pr.id} aria-label={`Open ${pr.site.label} and the ${pr.name} details`}>
+            <div class="sf-thumbnail sf-shot" {...tiltAttrs} data-sf-window={pr.id}>
+              <div class="sf-shot-bar" aria-hidden="true">
+                <i></i><i></i><i></i>
+                <span class="sf-url">{pr.site.label}</span>
+                <em class="sf-url-tag">{pr.site.tag}</em>
+                <span class="sf-expand">Expand ↗</span>
+              </div>
+              <div class="sf-site" aria-hidden="true">
+                <img src={pr.site.image} alt="" loading="lazy" decoding="async" width="1440" height="4200" />
+                <div class="sf-site-caption">
+                  <span class="sf-shot-years">{pr.kicker}</span>
+                  <span class="sf-site-role">{pr.tagline}</span>
+                </div>
+              </div>
+            </div>
+          </button>
+        </div>
+        <div class="sf-details" id={`${pr.id}-details`} data-kind="Product" data-company={pr.name} data-range={pr.when} data-location={pr.where}
+          data-site-label={pr.site.label} data-site-image={pr.site.image} data-site-tag={pr.site.tag}>
+          <div class="sf-details-inner">
+            <article class="sf-detail-role">
+              <h4>{pr.role}</h4>
+              <p class="sf-detail-meta">{pr.where}</p>
+              <ul>{pr.bullets.map((b) => <li>{b}</li>)}</ul>
+            </article>
+          </div>
+        </div>
+      </div>
+    ))}
+  </section>
+
+  <!-- Experience: the whole career as a line-up; each row opens the shared dialog -->
+  <section class="sf-sheet sf-c-red" id="sf-experience">
+    <h2 class="sf-section-title" data-sf-fit style={fit("Experience")}>Experience</h2>
+    <ol class="sf-lineup">
+      {lineup.map((c) => (
+        <li>
+          <button type="button" class="sf-lineup-row" data-sf-open={c.id} aria-label={`Open the full ${c.company} experience`}>
+            <span class="sf-lineup-years">{c.years}</span>
+            <span class="sf-big sf-lineup-name">{c.company}</span>
+            <span class="sf-lineup-role">{c.roles[0].title}<small>{c.location}</small></span>
+          </button>
+        </li>
+      ))}
+    </ol>
+  </section>
+
+  <!-- Featured employers: one sheet each -->
+  {featuredCompanies.map((c, i) => (
+    <section class={`sf-sheet sf-job sf-project ${jobTones[i % jobTones.length]}${i % 2 ? " sf-job--flip" : ""}`} id={c.id}>
+      <h3 class="sf-big sf-job-name">{c.company}</h3>
+      <div class="sf-feature">
+        <div class="sf-feature-text">
+          <p class="sf-meta"><span class="sf-chip">{c.range}</span><span>{c.location}</span></p>
+          <ul class="sf-project-roles">
+            {c.roles.map((r) => <li><strong>{r.title}{r.employmentType && `, ${r.employmentType}`}</strong><span>{r.period}</span></li>)}
+          </ul>
+          <ul class="sf-experience-highlights">{c.summaryBullets.map((bullet) => <li>{bullet}</li>)}</ul>
+          <div class="sf-project-actions">
+            <button type="button" class="sf-cta sf-cta--hero" data-sf-open={c.id}>Open Experience</button>
+            <a class="sf-cta sf-cta--link" href={i < featuredCompanies.length - 1 ? `#${featuredCompanies[i + 1].id}` : "#sf-earlier"}>
+              {i < featuredCompanies.length - 1 ? "Next Role" : "More Experience"}
+            </a>
+          </div>
+        </div>
+        <div class="sf-feature-shot">
+          <button type="button" class="sf-shot-link" data-sf-open={c.id} aria-label={`Open ${c.site.label} and the ${c.company} experience`}>
+            <div class={`sf-thumbnail sf-shot sf-shot--${c.tone}`} {...tiltAttrs} data-sf-window={c.id}>
+              <div class="sf-shot-bar" aria-hidden="true">
+                <i></i><i></i><i></i>
+                <span class="sf-url">{c.site.label}</span>
+                {c.site.archived && <em class="sf-url-tag">Archived {c.site.archived}</em>}
+                {c.site.tag ? <em class="sf-url-tag">{c.site.tag}</em> : !c.site.image && <em class="sf-url-tag">Offline</em>}
+                <span class="sf-expand">Expand ↗</span>
+              </div>
+              {c.site.image ? (
+                <div class="sf-site" aria-hidden="true">
+                  <img src={c.site.image} alt="" loading="lazy" decoding="async" width="1440" height="4200" />
+                  <div class="sf-site-caption">
+                    <span class="sf-shot-years">{c.years}</span>
+                    <span class="sf-site-role">{c.roles[0].title}</span>
+                  </div>
+                </div>
+              ) : (
+                <div class="sf-shot-body" aria-hidden="true">
+                  <span class="sf-big sf-shot-initial">{c.initial}</span>
+                  <span class="sf-shot-years">{c.years}</span>
+                  <span class="sf-big sf-shot-name">{c.company}</span>
+                  <span class="sf-shot-role">{c.site.placeholder ?? "This site is no longer online."}</span>
+                  <span class="sf-shot-stats">
+                    <span><b>{c.roles.length}</b> {c.roles.length === 1 ? "Role" : "Roles"}</span>
+                    <span><b>{c.highlights}</b> Highlights</span>
+                  </span>
+                </div>
+              )}
+            </div>
+          </button>
+        </div>
+      </div>
+    </section>
+  ))}
+
+  <!-- The rest of the career, as cards -->
+  <section class="sf-sheet sf-c-orange sf-earlier" id="sf-earlier">
+    {compactExperienceSections.map((section) => (
+      <div class="sf-career-group" id={`sf-experience-${section.id}`}>
+        <h3 class="sf-big sf-career-heading">{section.label}</h3>
+        <div class="sf-career-list">
+          {section.entries.map((entry) => entry.kind === "short-roles" ? (
+            <article class="sf-card sf-career-entry sf-career-short-roles" id="sf-short-roles-2017">
+              <h4 class="sf-big">{entry.label}</h4>
+              <ul class="sf-short-role-list">
+                {entry.roles.map((role) => (
+                  <li><button type="button" class="sf-short-role-company" data-sf-open={role.companyId} aria-label={`Open full ${role.company} experience`}>{role.company}</button> {role.title} <span>{role.period}</span></li>
+                ))}
+              </ul>
+            </article>
+          ) : (
+            <article class="sf-card sf-career-entry" id={entry.company.id}>
+              <h4 class="sf-big">{entry.company.company}</h4>
+              {entry.company.roles.map((role) => (
+                <div>
+                  <p class="sf-career-role"><strong>{role.title}{role.employmentType && `, ${role.employmentType}`}</strong><span>{role.period}, {role.location}</span></p>
+                  {(role.summaryBullets ?? role.bullets).length > 0 && <ul class="sf-experience-highlights">{(role.summaryBullets ?? role.bullets).map((bullet) => <li>{bullet}</li>)}</ul>}
+                </div>
+              ))}
+              <button type="button" class="sf-cta sf-cta--link" data-sf-open={entry.company.id} aria-label={`Open full ${entry.company.company} experience`}>Full Experience ↗</button>
+            </article>
+          ))}
+        </div>
+      </div>
+    ))}
+
+    {companies.map((company) => (
+      <div class="sf-details" id={`${company.id}-details`} data-company={company.company} data-range={company.range} data-location={company.location}
+        data-site-label={company.site.label} data-site-url={company.site.url} data-site-image={company.site.image} data-site-archived={company.site.archived} data-site-tag={company.site.tag} data-site-placeholder={company.site.placeholder}>
+        <div class="sf-details-inner">
+          {company.roles.map((role) => (
+            <article class="sf-detail-role">
+              <h4>{role.title}</h4>
+              <p class="sf-detail-meta">{role.period} · {role.location}{role.employmentType && ` · ${role.employmentType}`}</p>
+              <ul>{role.bullets.map((bullet) => <li>{bullet}</li>)}</ul>
+            </article>
+          ))}
+        </div>
+      </div>
+    ))}
+  </section>
+
+  <!-- Open source -->
+  <section class="sf-sheet sf-c-blue" id="sf-open-source">
+    <h2 class="sf-section-title" data-sf-fit style={fit("Open Source")}>Open Source</h2>
+    {openSource.map((pr) => (
+      <article class="sf-feature sf-feature--flip sf-proj">
+        <div class="sf-feature-text">
+          <h3 class="sf-big sf-feature-title">{pr.name}</h3>
+          <p class="sf-meta"><span class="sf-chip">{pr.when}</span><span>{pr.where}</span></p>
+          <p class="sf-lead">{pr.summary}</p>
+          <div class="sf-project-actions">
+            <button type="button" class="sf-cta sf-cta--hero" data-sf-open={pr.id}>Open Project</button>
+            <a class="sf-cta sf-cta--link" href={pr.site.url} target="_blank" rel="noreferrer">GitHub ↗</a>
+          </div>
+        </div>
+        <div class="sf-feature-shot">
+          <button type="button" class="sf-shot-link" data-sf-open={pr.id} aria-label={`Open ${pr.site.label} and the ${pr.name} details`}>
+            <div class="sf-thumbnail sf-shot" {...tiltAttrs} data-sf-window={pr.id}>
+              <div class="sf-shot-bar" aria-hidden="true">
+                <i></i><i></i><i></i>
+                <span class="sf-url">{pr.site.label}</span>
+                <em class="sf-url-tag">{pr.site.tag}</em>
+                <span class="sf-expand">Expand ↗</span>
+              </div>
+              <div class="sf-site" aria-hidden="true">
+                <img src={pr.site.image} alt="" loading="lazy" decoding="async" width="1440" height="4200" />
+                <div class="sf-site-caption">
+                  <span class="sf-shot-years">{pr.kicker}</span>
+                  <span class="sf-site-role">{pr.tagline}</span>
+                </div>
+              </div>
+            </div>
+          </button>
+        </div>
+        <div class="sf-details" id={`${pr.id}-details`} data-kind="Open Source" data-company={pr.name} data-range={pr.when} data-location={pr.where}
+          data-site-label={pr.site.label} data-site-url={pr.site.url} data-site-image={pr.site.image} data-site-tag={pr.site.tag}>
+          <div class="sf-details-inner">
+            <article class="sf-detail-role">
+              <h4>{pr.role}</h4>
+              <p class="sf-detail-meta">{pr.where}</p>
+              <ul>{pr.bullets.map((b) => <li>{b}</li>)}</ul>
+            </article>
+          </div>
+        </div>
+      </article>
+    ))}
+
+    {hasContributions && (
+      <div class="sf-card sf-gh">
+        <div class="sf-gh-head">
+          <p class="sf-gh-total"><b class="sf-big">{ghTotal.toLocaleString("en-US")}</b> <span>GitHub contributions in the last year</span></p>
+          <a class="sf-cta sf-cta--link" href={githubUrl} target="_blank" rel="noreferrer">@{resume.github} ↗</a>
+        </div>
+        <div class="sf-gh-scroll">
+          <div class="sf-gh-chart" style={`--sf-gh-weeks: ${ghWeeks.length}`}>
+            <div class="sf-gh-months" aria-hidden="true">
+              {ghMonthLabels.filter((m) => m.col < ghWeeks.length - 2).map((m) => <span style={`grid-column: ${m.col + 1}`}>{m.label}</span>)}
+            </div>
+            <div class="sf-gh-grid" role="img" aria-label={`${ghTotal} GitHub contributions in the last year`}>
+              {ghWeeks.map((week, col) => week.contributionDays.map((day) => (
+                <i data-level={ghCellLevel(day.contributionCount)} style={`grid-column: ${col + 1}; grid-row: ${day.weekday + 1}`} title={`${day.date}: ${day.contributionCount} contributions`}></i>
+              )))}
+            </div>
+          </div>
+        </div>
+        <p class="sf-gh-legend" aria-hidden="true">Less <i data-level="0"></i><i data-level="1"></i><i data-level="2"></i><i data-level="3"></i><i data-level="4"></i> More</p>
+      </div>
+    )}
+  </section>
+
+  <!-- Capabilities: six claims, six colour blocks -->
+  <section class="sf-sheet sf-c-paper" id="sf-skills">
+    <h2 class="sf-section-title" data-sf-fit style={fit("Capabilities")}>Capabilities</h2>
+    <div class="sf-cap-grid">
+      {capabilities.map((cap, i) => (
+        <article class={`sf-thumbnail sf-blk sf-cap ${capTones[i % capTones.length]}`}>
+          <h3 class="sf-big sf-cap-title">{cap.title}</h3>
+          <p class="sf-cap-claim">{cap.claim}</p>
+          <ul class="sf-cap-proof">{cap.proof.map((p) => <li>{p}</li>)}</ul>
+        </article>
+      ))}
+    </div>
+  </section>
+
+  <!-- Certifications -->
+  <section class="sf-sheet sf-c-yellow" id="sf-certifications">
+    <h2 class="sf-section-title" data-sf-fit style={fit("Certifications")}>Certifications</h2>
+    <ul class="sf-cert-grid">
+      <li class="sf-slab sf-cert-count" aria-hidden="true">
+        <b class="sf-big">{certifications.length}</b>
+        <span>certifications, {Math.min(...certYears)} to {Math.max(...certYears)}</span>
+      </li>
+      {certifications.map((cert) => (
+        <li class="sf-card sf-cert">
+          <span class="sf-cert-logo" aria-hidden="true">
+            {issuerLogos[cert.issuer]?.svg ? <Fragment set:html={issuerLogos[cert.issuer].svg} />
+              : issuerLogos[cert.issuer]?.img ? <img src={issuerLogos[cert.issuer].img} alt="" width="40" height="40" loading="lazy" />
+              : <span>{cert.issuer.charAt(0)}</span>}
+          </span>
+          <span class="sf-big sf-cert-year">{cert.year}</span>
+          <strong>{cert.name}</strong>
+          <span class="sf-cert-issuer">{cert.issuer}</span>
+        </li>
+      ))}
+    </ul>
+  </section>
+
+  <!-- Education -->
+  <section class="sf-sheet sf-c-teal" id="sf-education">
+    <h2 class="sf-section-title" data-sf-fit style={fit("Education")}>Education</h2>
+    <div class="sf-feature sf-project">
+      <div class="sf-feature-text">
+        <h3 class="sf-big sf-feature-title sf-feature-title--long">{education.degree}</h3>
+        <p class="sf-meta"><span class="sf-chip">Class of {education.year}</span><span>{education.location}</span></p>
+        <p class="sf-lead">Major in {education.major} Engineering at {education.school}. Degree awarded by the University of Engineering and Technology, Taxila.</p>
+        <p class="sf-project-lead">I also work as an {resume.involvement.role} at {resume.involvement.organization} ({resume.involvement.period}).</p>
+        <div class="sf-project-actions">
+          <button type="button" class="sf-cta sf-cta--hero" data-sf-open="sf-edu">Open Education</button>
+          <a class="sf-cta sf-cta--link" href="https://www.uettaxila.edu.pk/" target="_blank" rel="noreferrer">UET Taxila ↗</a>
+        </div>
+      </div>
+      <div class="sf-feature-shot">
+        <button type="button" class="sf-shot-link" data-sf-open="sf-edu" aria-label="Open case.edu.pk and the education details">
+          <div class="sf-thumbnail sf-shot sf-shot--teal" {...tiltAttrs} data-sf-window="sf-edu">
+            <div class="sf-shot-bar" aria-hidden="true">
+              <i></i><i></i><i></i>
+              <span class="sf-url">case.edu.pk</span>
+              <span class="sf-expand">Expand ↗</span>
+            </div>
+            <div class="sf-site" aria-hidden="true">
+              <img src="/sites/case.jpg" alt="" loading="lazy" decoding="async" width="1440" height="4200" />
+              <div class="sf-site-caption">
+                <span class="sf-shot-years">Class of {education.year}</span>
+                <span class="sf-site-role">{education.degree} ({education.major})</span>
+              </div>
+            </div>
+          </div>
+        </button>
+      </div>
+      <div class="sf-details" id="sf-edu-details" data-kind="Education" data-company={education.school} data-range={`Class of ${education.year}`} data-location={education.location}
+        data-site-label="case.edu.pk" data-site-url="https://case.edu.pk/" data-site-image="/sites/case.jpg">
+        <div class="sf-details-inner">
+          <article class="sf-detail-role">
+            <h4>{education.degree}</h4>
+            <p class="sf-detail-meta">Major: {education.major} · {education.location} · {education.year}</p>
+            <ul>
+              <li>Studied at the Centre for Advanced Studies in Engineering (CASE), Islamabad; degree awarded by the University of Engineering and Technology (UET), Taxila.</li>
+              <li>CASE is now the Sir Syed CASE Institute of Technology (case.edu.pk); UET Taxila is at uettaxila.edu.pk.</li>
+            </ul>
+          </article>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Honors and awards -->
+  <section class="sf-sheet sf-c-magenta" id="sf-honors">
+    <h2 class="sf-section-title" data-sf-fit style={fit("Honors & Awards")}>Honors &amp; Awards</h2>
+    <div class="sf-honors">
+      {resume.honors.map((honor) => (
+        <article class="sf-card sf-honor">
+          <p class="sf-meta"><span class="sf-chip">{honor.date}</span></p>
+          <h3 class="sf-big sf-honor-title">{honor.title}</h3>
+          <p class="sf-honor-issuer">{honor.issuer}</p>
+          <p class="sf-project-lead">{honor.description}</p>
+        </article>
+      ))}
+    </div>
+  </section>
+
+  <!-- Posts: pinned X posts saved at build time by scripts/fetch-posts.mjs and
+       rendered natively (X's timeline widget is rate-limited into uselessness). -->
+  <section class="sf-sheet sf-c-green" id="sf-posts">
+    <h2 class="sf-section-title" data-sf-fit style={fit("Posts")}>Posts</h2>
+    <div class="sf-posts">
+      <div class="sf-posts-intro">
+        <p class="sf-big sf-posts-text">What I'm testing and building, pinned on X.</p>
+        <a class="sf-cta sf-cta--hero" href={resume.twitter} target="_blank" rel="noreferrer">Follow @{twitterHandle}</a>
+      </div>
+      <div class="sf-posts-list">
+        {posts.length ? posts.map((post) => (
+          <article class="sf-thumbnail sf-card sf-post">
+            <header class="sf-post-head">
+              <img class="sf-post-avatar" src={post.author.avatar} alt="" width="40" height="40" loading="lazy" />
+              <span class="sf-post-who">
+                <b title={post.author.handle === twitterHandle ? resume.officialName : undefined}>{post.author.handle === twitterHandle ? resume.name : post.author.name}{post.author.verified && <svg class="sf-post-check" viewBox="0 0 24 24" width="15" height="15" aria-label="Verified"><path fill="currentColor" d="M12 1.5l2.6 2.1 3.3-.3.9 3.2 2.9 1.6-1.2 3.1 1.2 3.1-2.9 1.6-.9 3.2-3.3-.3L12 22.5l-2.6-2.1-3.3.3-.9-3.2-2.9-1.6 1.2-3.1-1.2-3.1 2.9-1.6.9-3.2 3.3.3z" /><path fill="none" stroke="var(--sf-paper)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" d="M8 12.2l2.7 2.6L16.2 9" /></svg>}</b>
+                <span>@{post.author.handle}, {new Date(post.createdAt).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}</span>
+              </span>
+              <a class="sf-post-x" href={post.url} target="_blank" rel="noreferrer" aria-label="View on X">
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M18.9 1.2h3.7l-8 9.2L24 22.8h-7.4l-5.8-7.6-6.6 7.6H.5l8.6-9.8L0 1.2h7.6l5.2 6.9 6.1-6.9Zm-1.3 19.4h2L6.5 3.2H4.3l13.3 17.4Z" /></svg>
+              </a>
+            </header>
+            <p class="sf-post-text">{post.segments.map((seg) => seg.href ? <a href={seg.href} target="_blank" rel="noreferrer">{seg.text}</a> : seg.text)}</p>
+            {post.photos.length > 0 && (
+              <div class="sf-post-photos">
+                {post.photos.map((ph) => <a href={post.url} target="_blank" rel="noreferrer"><img src={ph.src} alt="Screenshot attached to the post" width={ph.width} height={ph.height} loading="lazy" /></a>)}
+              </div>
+            )}
+            <footer class="sf-post-foot">
+              <span>♥ {post.likes}</span>
+              <span>↩ {post.replies}</span>
+              <a href={post.url} target="_blank" rel="noreferrer">View on X ↗</a>
+            </footer>
+          </article>
+        )) : (
+          <a class="sf-thumbnail sf-card sf-posts-fallback" href={resume.twitter} target="_blank" rel="noreferrer">
+            <svg viewBox="0 0 24 24" width="28" height="28" fill="currentColor" aria-hidden="true"><path d="M18.9 1.2h3.7l-8 9.2L24 22.8h-7.4l-5.8-7.6-6.6 7.6H.5l8.6-9.8L0 1.2h7.6l5.2 6.9 6.1-6.9Zm-1.3 19.4h2L6.5 3.2H4.3l13.3 17.4Z" /></svg>
+            <span>Posts by @{twitterHandle} on X ↗</span>
+          </a>
+        )}
+      </div>
+    </div>
+  </section>
+
+  <!-- Contact: the HQ mark lands here from the top bar -->
+  <section class="sf-sheet sf-c-red sf-contact" id="sf-contact">
+    <h2 class="sf-section-title" data-sf-fit style={fit("Contact")}>Contact</h2>
+    <div class="sf-contact-card">
+      <div class="sf-contact-body">
+        <p class="sf-big sf-contact-lede">Building something in networks, security or AI? Let's talk.</p>
+        <ul class="sf-contact-links">
+          {contactLinks.map((l) => (
+            <li>
+              <a class="sf-card sf-contact-link" href={l.href} target={l.external ? "_blank" : undefined} rel={l.external ? "noreferrer" : undefined}>
+                <svg viewBox="0 0 24 24" aria-hidden="true" fill={l.icon.stroke ? "none" : "currentColor"} stroke={l.icon.stroke ? "currentColor" : "none"} stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d={l.icon.d} /></svg>
+                <span><em>{l.kind}</em>{l.value}</span>
+                <b aria-hidden="true">↗</b>
+              </a>
+            </li>
+          ))}
+        </ul>
+        <p class="sf-contact-foot"><span class="sf-flags" role="img" aria-label="Saudi Arabia, United Arab Emirates, United States, Pakistan" title="Saudi Arabia · UAE · USA · Pakistan">🇸🇦 🇦🇪 🇺🇸 🇵🇰</span></p>
+      </div>
+      <div class="sf-contact-mark" aria-hidden="true" style={`aspect-ratio: ${hqLogo.viewBox[2]} / ${hqLogo.viewBox[3]}`}><span class="sf-brand sf-brand--contact"><svg viewBox={hqLogo.viewBox.join(" ")} set:html={hqMark("c")} /></span></div>
+    </div>
+  </section>
+
+  <!-- Expanded browser: one shared window, filled from the clicked company -->
+  <dialog class="sf-browser" id="sf-browser" aria-labelledby="sf-browser-title">
+    <div class="sf-browser-bar">
+      <button type="button" class="sf-dot sf-dot--close" data-sf-close aria-label="Close"></button>
+      <i class="sf-dot"></i><i class="sf-dot"></i>
+      <div class="sf-browser-nav">
+        <button type="button" class="sf-browser-step" data-sf-step="-1" aria-label="Previous company">←</button>
+        <button type="button" class="sf-browser-step" data-sf-step="1" aria-label="Next company">→</button>
+      </div>
+      <div class="sf-browser-url">
+        <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="1" /><path d="M8 11V7a4 4 0 0 1 8 0v4" /></svg>
+        <span data-sf-b="label"></span>
+        <em class="sf-url-tag" data-sf-b="tag" hidden></em>
+      </div>
+      <a class="sf-browser-open" data-sf-b="open" target="_blank" rel="noreferrer">Visit Site ↗</a>
+      <button type="button" class="sf-browser-close" data-sf-close aria-label="Close">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
+      </button>
+    </div>
+    <div class="sf-browser-body">
+      <div class="sf-browser-page" data-sf-b="page"></div>
+      <aside class="sf-browser-exp" tabindex="-1" autofocus>
+        <p class="sf-browser-label">Experience</p>
+        <h3 class="sf-browser-title" id="sf-browser-title" data-sf-b="company"></h3>
+        <p class="sf-browser-meta" data-sf-b="meta"></p>
+        <div class="sf-browser-roles" data-sf-b="roles"></div>
+      </aside>
+    </div>
+  </dialog>
+
+  <!-- Footer -->
+  <footer class="sf-sheet sf-footer">
+    <div class="sf-footer-row">
+      <p class="sf-footer-text">© {year} <span title={resume.officialName}>{resume.name}</span></p>
+      <a href="#sf-top" class="sf-cta sf-back-to-top" aria-label="Back to top">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 15l6-6 6 6" /></svg>
+        Top
+      </a>
+    </div>
+    <p class="sf-big sf-footer-name" data-sf-fit style={fit(resume.name)} aria-hidden="true">{resume.name}</p>
+  </footer>
+
+  <script is:inline>
+    (function () {
+      var root = document.querySelector('[data-theme="simplefolio"]');
+      if (!root) return;
+      var reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+      // Appearance: light by default, dark persists once chosen.
+      var modeBtn = document.getElementById('sf-mode');
+      function syncMode() {
+        var light = root.getAttribute('data-mode') === 'light';
+        modeBtn.setAttribute('aria-pressed', String(light));
+        modeBtn.setAttribute('aria-label', light ? 'Switch to dark mode' : 'Switch to light mode');
+      }
+      if (modeBtn) {
+        syncMode();
+        modeBtn.addEventListener('click', function () {
+          var next = root.getAttribute('data-mode') === 'light' ? 'dark' : 'light';
+          root.setAttribute('data-mode', next);
+          try { localStorage.setItem('sf-mode', next); } catch (e) {}
+          syncMode();
+        });
+      }
+
+      // Layout: the other design is its own page. The choice is remembered ("sf-design"; the
+      // default page sends returning visitors to it, see Layout.astro) and the visitor lands
+      // on the section they were reading.
+      var designLink = root.querySelector('[data-sf-design]');
+      if (designLink) designLink.addEventListener('click', function () {
+        try { localStorage.setItem('sf-design', designLink.getAttribute('data-sf-design')); } catch (e) {}
+        var secs = root.querySelectorAll('section[id]'), cur = '';
+        for (var i = 0; i < secs.length; i++) if (secs[i].getBoundingClientRect().top <= window.innerHeight * 0.4) cur = secs[i].id;
+        if (cur === 'sf-earlier') cur = 'sf-experience';
+        designLink.hash = cur && cur !== 'sf-hero' ? cur : '';
+      });
+
+      // Theme (skin): the menu stays open so themes can be compared; light/dark applies to each.
+      var skinPicks = root.querySelectorAll('[data-skin-pick]');
+      function syncSkin() {
+        var cur = root.getAttribute('data-skin') || 'default';
+        Array.prototype.forEach.call(skinPicks, function (b) { b.setAttribute('aria-pressed', String(b.getAttribute('data-skin-pick') === cur)); });
+      }
+      Array.prototype.forEach.call(skinPicks, function (b) {
+        b.addEventListener('click', function () {
+          var id = b.getAttribute('data-skin-pick');
+          if (window.sfLoadSkinFont) window.sfLoadSkinFont(id);
+          if (id === 'default') root.removeAttribute('data-skin'); else root.setAttribute('data-skin', id);
+          try { localStorage.setItem('sf-skin', id); } catch (e) {}
+          syncSkin();
+        });
+      });
+      syncSkin();
+
+      // Sheets: every section is a sticky sheet. One taller than the screen scrolls until its
+      // bottom reaches the bottom of the screen and holds there; a shorter one holds at the top.
+      // The next sheet then slides over it. CSS does the sticking from each sheet's height
+      // (--sf-h); without this script, or with reduced motion, the sheets simply scroll.
+      var sheets = Array.prototype.slice.call(root.querySelectorAll(':scope > .sf-sheet'));
+      if (window.ResizeObserver && window.CSS && CSS.supports('top', 'min(0px, 100lvh)')) {
+        var sheetRo = new ResizeObserver(function (entries) {
+          entries.forEach(function (e) { e.target.style.setProperty('--sf-h', e.target.offsetHeight + 'px'); });
+        });
+        sheets.forEach(function (sh) { sh.style.setProperty('--sf-h', sh.offsetHeight + 'px'); sheetRo.observe(sh); });
+        if (!reduced) root.classList.add('sf-stack');
+      }
+      // Where a sheet sits in the document when nothing is stuck (a stuck sheet reports its
+      // held position), and how far it travels before it holds.
+      function sheetTop(sheet) {
+        var y = 0;
+        for (var p = sheet.previousElementSibling; p; p = p.previousElementSibling) if (p.classList.contains('sf-sheet')) y += p.offsetHeight;
+        return y;
+      }
+      function sheetStick(sheet) {
+        var cs = getComputedStyle(sheet);
+        return cs.position === 'sticky' ? (parseFloat(cs.top) || 0) : -1e9;
+      }
+      // Scroll so el is centred, without running past the point where its sheet holds and the
+      // next one starts to cover it.
+      function reveal(el) {
+        var sheet = el.closest('.sf-sheet');
+        if (!sheet) return;
+        var top = sheetTop(sheet), vh = window.innerHeight, h = sheet.offsetHeight;
+        var y = top + (el.getBoundingClientRect().top - sheet.getBoundingClientRect().top) - (vh - el.offsetHeight) / 2;
+        window.scrollTo({ top: Math.max(top, Math.min(y, top + Math.max(0, h - vh))), behavior: 'instant' });
+      }
+
+      // Giant titles span their sheet: CSS sizes each from its width in em (--tw), measured
+      // here once the face is in (and again when a skin swaps the typeface).
+      var fits = Array.prototype.slice.call(root.querySelectorAll('[data-sf-fit]'));
+      function fitTitles() {
+        fits.forEach(function (el) {
+          var range = document.createRange();
+          range.selectNodeContents(el);
+          var w = range.getBoundingClientRect().width, size = parseFloat(getComputedStyle(el).fontSize);
+          if (w > 0 && size > 0) el.style.setProperty('--tw', (w / size).toFixed(3));
+        });
+      }
+      if (document.fonts && document.fonts.ready) {
+        document.fonts.ready.then(fitTitles);
+        if (document.fonts.addEventListener) document.fonts.addEventListener('loadingdone', fitTitles);
+      }
+      window.addEventListener('load', fitTitles);
+
+      // Tilt with glare (stands in for vanilla-tilt: max 4deg, glare 0.5).
+      var fine = window.matchMedia && window.matchMedia('(hover: hover) and (pointer: fine)').matches;
+      if (fine && !reduced) {
+        Array.prototype.forEach.call(root.querySelectorAll('[data-sf-tilt]'), function (el) {
+          var max = 4, glareMax = root.getAttribute('data-mode') === 'light' ? 0.5 : 0.18, raf = 0;
+          var wrap = document.createElement('div');
+          wrap.className = 'sf-glare-wrap';
+          wrap.setAttribute('aria-hidden', 'true');
+          var glare = document.createElement('div');
+          glare.className = 'sf-glare';
+          wrap.appendChild(glare);
+          el.appendChild(wrap);
+          el.addEventListener('mouseenter', function () { el.classList.add('sf-tilting'); });
+          el.addEventListener('mousemove', function (e) {
+            if (raf) cancelAnimationFrame(raf);
+            raf = requestAnimationFrame(function () {
+              var r = el.getBoundingClientRect();
+              var px = Math.min(Math.max((e.clientX - r.left) / r.width, 0), 1);
+              var py = Math.min(Math.max((e.clientY - r.top) / r.height, 0), 1);
+              var tiltX = (max / 2 - px * max).toFixed(2);
+              var tiltY = (py * max - max / 2).toFixed(2);
+              var angle = Math.atan2(e.clientX - (r.left + r.width / 2), -(e.clientY - (r.top + r.height / 2))) * (180 / Math.PI);
+              el.style.transform = 'perspective(1000px) rotateX(' + tiltY + 'deg) rotateY(' + tiltX + 'deg) scale3d(1,1,1)';
+              glare.style.transform = 'rotate(' + angle + 'deg) translate(-50%, -50%)';
+              glare.style.opacity = String(py * glareMax);
+            });
+          });
+          el.addEventListener('mouseleave', function () {
+            if (raf) cancelAnimationFrame(raf);
+            el.classList.remove('sf-tilting');
+            el.style.transform = 'perspective(1000px) rotateX(0deg) rotateY(0deg)';
+            glare.style.opacity = '0';
+          });
+        });
+      }
+
+      // Top bar: comes in over the first 45% of a screen of scrolling (--sf-bar is the progress,
+      // .sf-docked marks it fully in). The HQ mark does not travel: it is drawn where it belongs,
+      // in the hero, in the bar and in the contact section.
+      var topbar = root.querySelector('.sf-topbar');
+      if (topbar) {
+        var barTick = false, lastT = -1;
+        // Clamp to 0..1 then smoothstep (reduced motion: jump at the midpoint).
+        var ease = function (v) { v = Math.min(Math.max(v, 0), 1); return reduced ? (v > 0.5 ? 1 : 0) : v * v * (3 - 2 * v); };
+        var placeBar = function () {
+          barTick = false;
+          var t = ease(window.scrollY / (window.innerHeight * 0.45));
+          if (t === lastT) return;
+          lastT = t;
+          topbar.style.setProperty('--sf-bar', t.toFixed(3));
+          root.classList.toggle('sf-docked', t >= 0.999);
+        };
+        var queueBar = function () { if (!barTick) { barTick = true; requestAnimationFrame(placeBar); } };
+        window.addEventListener('scroll', queueBar, { passive: true });
+        window.addEventListener('resize', queueBar);
+        var motionQuery = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)');
+        if (motionQuery && motionQuery.addEventListener) motionQuery.addEventListener('change', function () {
+          reduced = motionQuery.matches;
+          root.classList.toggle('sf-stack', !reduced && sheets.length > 0 && sheets[0].style.getPropertyValue('--sf-h') !== '');
+          lastT = -1; queueBar();
+        });
+        placeBar();
+      }
+
+      // HQ palettes: every 5s the next of the mark's palettes takes over. In the hero the cube is
+      // drawn in one ink and the palette sets the ground it sits on (data-pal picks the pair, so
+      // cube and ground contrast at every step; the new ground wipes up over the old one). The
+      // copy in the bar wears the palette's own colours (--pal-h/--pal-q, set on the root), and the page
+      // accents follow as before. The favicon is a fixed red and yellow HQ. Paused when hidden;
+      // reduced motion stays on the first palette.
+      var marks = root.querySelectorAll('.sf-brand');
+      if (marks.length) {
+        var markTitle = function (name) { Array.prototype.forEach.call(marks, function (m) { if (name) m.title = name; else m.removeAttribute('title'); }); };
+        var pals = JSON.parse(root.getAttribute('data-hq-palettes') || '[]');
+        var palIdx = 0, heroEl = root.querySelector('.sf-hero'), lastGround = '';
+        // Only Default (no data-skin) cycles; every skin colours the mark and page accents in skins.css.
+        function cycling() { return !root.hasAttribute('data-skin'); }
+        function ground() { return getComputedStyle(root).getPropertyValue('--sf-hero').trim(); }
+        function paint() {
+          if (!cycling()) {
+            ['h', 'q'].forEach(function (key) { root.style.removeProperty('--pal-' + key); });
+            root.style.removeProperty('--sf-primary'); root.style.removeProperty('--sf-accent'); root.style.removeProperty('--sf-hero-prev');
+            root.removeAttribute('data-pal');
+            markTitle('');
+            lastGround = '';
+            return;
+          }
+          var light = root.getAttribute('data-mode') === 'light';
+          // Page accents are text on paper; the bar's mark sits on the bar, which is the inverse of paper.
+          var set = pals[palIdx][light ? 'light' : 'dark'], onBar = pals[palIdx][light ? 'dark' : 'light'];
+          ['h', 'q'].forEach(function (key) {
+            if (onBar[key]) root.style.setProperty('--pal-' + key, onBar[key]); else root.style.removeProperty('--pal-' + key);
+          });
+          var prim = set.h || set.hd, acc = set.q || set.qd;
+          if (prim) root.style.setProperty('--sf-primary', prim); else root.style.removeProperty('--sf-primary');
+          if (acc) root.style.setProperty('--sf-accent', acc); else root.style.removeProperty('--sf-accent');
+          markTitle(pals[palIdx].name);
+          // The hero ground holds still while a question is being asked or answered.
+          if (root.hasAttribute('data-pal') && heroEl && heroEl.classList.contains('sf-hero--ask') && root.getAttribute('data-pal') !== String(palIdx)) return;
+          root.setAttribute('data-pal', String(palIdx));
+          var now = ground();
+          if (lastGround && now !== lastGround) {
+            root.style.setProperty('--sf-hero-prev', lastGround);
+            root.toggleAttribute('data-pal-flip');
+          }
+          lastGround = now;
+        }
+        paint();
+        new MutationObserver(paint).observe(root, { attributes: true, attributeFilter: ['data-mode', 'data-skin'] });
+        if (!reduced && pals.length > 1) setInterval(function () { if (document.hidden || !cycling()) return; palIdx = (palIdx + 1) % pals.length; paint(); }, 5000);
+      }
+      new MutationObserver(function () { setTimeout(fitTitles, 60); }).observe(root, { attributes: true, attributeFilter: ['data-skin'] });
+
+
+      // Bar section label: once a section's sheet has slid over most of the screen, its title
+      // appears after the name; a change rolls the old label up and the new one in.
+      var titles = Array.prototype.slice.call(root.querySelectorAll('.sf-section-title'));
+      var secBox = root.querySelector('[data-sf-sec]');
+      if (titles.length && secBox) {
+        var roll = secBox.querySelector('.sf-topbar-roll'), secLabel = '', secTick = false;
+        function label(t) { return t.textContent.trim(); }
+        function rollItem(text, cls) {
+          var el = document.createElement('span');
+          el.className = 'sf-roll-item ' + cls;
+          el.textContent = text;
+          return el;
+        }
+        // Invisible copies of every label hold the slot at the widest one, so the bar keeps one
+        // width as labels change.
+        titles.forEach(function (t) { var g = rollItem(label(t), 'sf-roll-ghost'); g.setAttribute('aria-hidden', 'true'); roll.appendChild(g); });
+        function setLabel(text) {
+          if (text === secLabel) return;
+          secLabel = text;
+          secBox.classList.toggle('sf-topbar-sec--on', !!text);
+          Array.prototype.forEach.call(roll.querySelectorAll('.sf-roll-item:not(.sf-roll-ghost)'), function (old) {
+            old.classList.add('sf-roll-out');
+            setTimeout(function () { old.remove(); }, 450);
+          });
+          if (!text) return;
+          var el = rollItem(text, 'sf-roll-in');
+          roll.appendChild(el);
+          void el.offsetWidth;
+          el.classList.remove('sf-roll-in');
+        }
+        function pickSection() {
+          secTick = false;
+          var line = window.innerHeight * 0.4, active = null;
+          // Sheets hold where they stick, so every one already passed still reads as above the
+          // line; the last of them is the one on top.
+          titles.forEach(function (t) { var sec = t.closest('.sf-sheet') || t; if (sec.getBoundingClientRect().top < line) active = t; });
+          setLabel(active ? label(active) : '');
+        }
+        window.addEventListener('scroll', function () { if (!secTick) { secTick = true; requestAnimationFrame(pickSection); } }, { passive: true });
+        pickSection();
+      }
+
+      // Expanded browser: clicking a company's window opens one shared dialog
+      // showing its website and the full experience. Arrow keys step between
+      // companies. Uses a view transition from the card when supported.
+      var dlg = document.getElementById('sf-browser');
+      var panels = Array.prototype.slice.call(root.querySelectorAll('.sf-details'));
+      var current = -1;
+      function part(name) { return dlg.querySelector('[data-sf-b="' + name + '"]'); }
+      function fill(i) {
+        var d = panels[i];
+        current = i;
+        part('label').textContent = d.dataset.siteLabel || '';
+        var tag = part('tag');
+        var tagText = d.dataset.siteTag || (d.dataset.siteArchived ? 'Archived ' + d.dataset.siteArchived : (d.dataset.siteImage ? '' : 'Offline'));
+        tag.textContent = tagText;
+        tag.hidden = !tagText;
+        var open = part('open');
+        if (d.dataset.siteUrl) { open.href = d.dataset.siteUrl; open.hidden = false; } else { open.removeAttribute('href'); open.hidden = true; }
+        var page = part('page');
+        page.textContent = '';
+        page.scrollTop = 0;
+        if (d.dataset.siteImage) {
+          var img = document.createElement('img');
+          img.src = d.dataset.siteImage;
+          img.alt = 'Screenshot of ' + d.dataset.siteLabel;
+          page.appendChild(img);
+        } else {
+          var off = document.createElement('div');
+          off.className = 'sf-browser-offline';
+          var initial = document.createElement('span');
+          initial.textContent = d.dataset.company.charAt(0);
+          var message = document.createElement('p');
+          message.textContent = d.dataset.sitePlaceholder || 'This site is no longer online.';
+          off.append(initial, message);
+          page.appendChild(off);
+        }
+        dlg.querySelector('.sf-browser-label').textContent = d.dataset.kind || 'Experience';
+        part('company').textContent = d.dataset.company;
+        part('meta').textContent = d.dataset.range + ' · ' + d.dataset.location;
+        var roles = part('roles');
+        roles.textContent = '';
+        roles.appendChild(d.querySelector('.sf-details-inner').cloneNode(true));
+        dlg.querySelector('.sf-browser-exp').scrollTop = 0;
+        dlg.querySelector('[data-sf-step="-1"]').disabled = i === 0;
+        dlg.querySelector('[data-sf-step="1"]').disabled = i === panels.length - 1;
+      }
+      function windowFor(i) { return root.querySelector('[data-sf-window="' + panels[i].id.replace(/-details$/, '') + '"]'); }
+      function transition(src, fn) {
+        if (!document.startViewTransition || reduced || !src) { fn(); return; }
+        src.style.viewTransitionName = 'sf-browser';
+        var t = document.startViewTransition(function () { src.style.viewTransitionName = ''; fn(); });
+        t.finished.then(function () { src.style.viewTransitionName = ''; });
+      }
+      function openAt(i) {
+        var src = windowFor(i);
+        transition(src, function () { fill(i); dlg.showModal(); });
+      }
+      function closeDlg() {
+        if (!dlg.open) return;
+        var src = windowFor(current);
+        function done() {
+          dlg.close();
+          // Land on the company last shown, which may differ from the one opened.
+          if (src) reveal(src);
+        }
+        if (!document.startViewTransition || reduced || !src) { done(); return; }
+        dlg.style.viewTransitionName = 'sf-browser';
+        var t = document.startViewTransition(function () { dlg.style.viewTransitionName = ''; done(); src.style.viewTransitionName = 'sf-browser'; });
+        t.finished.then(function () { src.style.viewTransitionName = ''; });
+      }
+      if (dlg) {
+        Array.prototype.forEach.call(root.querySelectorAll('[data-sf-open]'), function (btn) {
+          btn.addEventListener('click', function () {
+            var i = panels.findIndex(function (d) { return d.id === btn.getAttribute('data-sf-open') + '-details'; });
+            if (i >= 0) openAt(i);
+          });
+        });
+        Array.prototype.forEach.call(dlg.querySelectorAll('[data-sf-close]'), function (b) { b.addEventListener('click', closeDlg); });
+        Array.prototype.forEach.call(dlg.querySelectorAll('[data-sf-step]'), function (b) {
+          b.addEventListener('click', function () {
+            var n = current + parseInt(b.getAttribute('data-sf-step'), 10);
+            if (n >= 0 && n < panels.length) fill(n);
+          });
+        });
+        dlg.addEventListener('cancel', function (e) { e.preventDefault(); closeDlg(); });
+        dlg.addEventListener('click', function (e) { if (e.target === dlg) closeDlg(); });
+        dlg.addEventListener('keydown', function (e) {
+          if (e.key === 'ArrowRight' && current < panels.length - 1) { e.preventDefault(); fill(current + 1); }
+          else if (e.key === 'ArrowLeft' && current > 0) { e.preventDefault(); fill(current - 1); }
+        });
+      }
+
+      // Saved PDFs take the document title as their file name.
+      var pageTitle = document.title;
+      window.addEventListener('beforeprint', function () { document.title = root.getAttribute('data-cv-title'); });
+      window.addEventListener('afterprint', function () { document.title = pageTitle; });
+      // Portrait: a liquid-glass lens springs after the pointer, magnifying the photo under it
+      // and stretching along its motion; it grows in on enter and shrinks away on leave.
+      var portrait = root.querySelector('[data-sf-portrait]');
+      if (portrait && !reduced && window.matchMedia('(hover: hover)').matches) {
+        var lens = portrait.querySelector('.sf-lens'), lensView = lens.querySelector('.sf-lens-view'), photo = portrait.querySelector('img');
+        var MAG = 1.4, PAD = 12, lx = 0, ly = 0, tx = 0, ty = 0, vx = 0, vy = 0, grow = 0, over = false, lensRaf = 0;
+        var lensStep = function () {
+          vx = (vx + (tx - lx) * 0.16) * 0.74; vy = (vy + (ty - ly) * 0.16) * 0.74;
+          lx += vx; ly += vy;
+          grow += ((over ? 1 : 0) - grow) * 0.16;
+          var speed = Math.min(Math.hypot(vx, vy) / 28, 1), ang = Math.atan2(vy, vx);
+          lens.style.transform = 'translate(' + lx.toFixed(1) + 'px,' + ly.toFixed(1) + 'px) rotate(' + ang.toFixed(3) + 'rad) scale(' +
+            (grow * (1 + speed * 0.38)).toFixed(3) + ',' + (grow * (1 - speed * 0.22)).toFixed(3) + ')';
+          // The photo as object-fit: cover lays it out, magnified so the point under the
+          // pointer sits at the lens centre.
+          var W = portrait.clientWidth, H = portrait.clientHeight, nw = photo.naturalWidth || W, nh = photo.naturalHeight || H;
+          var c = Math.max(W / nw, H / nh), dw = nw * c, dh = nh * c, ox = (W - dw) * 0.5, oy = (H - dh) * 0.12;
+          var mid = lens.offsetWidth / 2 + PAD;
+          lensView.style.backgroundSize = (dw * MAG).toFixed(1) + 'px ' + (dh * MAG).toFixed(1) + 'px';
+          lensView.style.backgroundPosition = (mid - (lx - ox) * MAG).toFixed(1) + 'px ' + (mid - (ly - oy) * MAG).toFixed(1) + 'px';
+          lensView.style.transform = 'rotate(' + (-ang).toFixed(3) + 'rad)';
+          if (over || grow > 0.01) lensRaf = requestAnimationFrame(lensStep);
+          else { lensRaf = 0; lens.style.transform = 'scale(0)'; }
+        };
+        var lensAim = function (e) { var r = portrait.getBoundingClientRect(); tx = e.clientX - r.left; ty = e.clientY - r.top; };
+        portrait.addEventListener('pointerenter', function (e) {
+          lensAim(e); if (grow < 0.05) { lx = tx; ly = ty; vx = vy = 0; }
+          over = true; if (!lensRaf) lensRaf = requestAnimationFrame(lensStep);
+        });
+        portrait.addEventListener('pointermove', lensAim);
+        portrait.addEventListener('pointerleave', function () { over = false; if (!lensRaf) lensRaf = requestAnimationFrame(lensStep); });
+      }
+
+      // GitHub heatmap: the cells swell around the pointer and the grid bends away from it,
+      // like stretching a mesh. Centres come from offsets (unaffected by the transforms);
+      // one rAF per pointer move; cells far from the pointer are left alone.
+      var ghGrid = root.querySelector('.sf-gh-grid');
+      if (ghGrid && !reduced && window.matchMedia('(hover: hover)').matches) {
+        var ghCells = Array.prototype.slice.call(ghGrid.children), ghCentres = [], ghX = 0, ghY = 0, ghRaf = 0;
+        var ghMeasure = function () {
+          // Relative to the grid whichever box the offsets are measured from.
+          var own = ghCells[0].offsetParent === ghGrid, ox = own ? 0 : ghGrid.offsetLeft, oy = own ? 0 : ghGrid.offsetTop;
+          ghCentres = ghCells.map(function (c) { return [c.offsetLeft - ox + c.offsetWidth / 2, c.offsetTop - oy + c.offsetHeight / 2]; });
+        };
+        var ghFrame = function () {
+          ghRaf = 0;
+          var radius = ghCells[0].offsetWidth * 3.2, twoR2 = 2 * radius * radius;
+          ghCells.forEach(function (c, i) {
+            var dx = ghCentres[i][0] - ghX, dy = ghCentres[i][1] - ghY, d2 = dx * dx + dy * dy;
+            var g = Math.exp(-d2 / twoR2);
+            if (g < 0.02) { if (c.style.transform) { c.style.transform = ''; c.style.zIndex = ''; } return; }
+            var d = Math.sqrt(d2) || 1, push = g * radius * 0.28;
+            c.style.transform = 'translate(' + (dx / d * push).toFixed(1) + 'px,' + (dy / d * push).toFixed(1) + 'px) scale(' + (1 + g).toFixed(3) + ')';
+            c.style.zIndex = String(Math.round(g * 10));
+          });
+        };
+        ghGrid.addEventListener('pointerenter', ghMeasure);
+        ghGrid.addEventListener('pointermove', function (e) {
+          var r = ghGrid.getBoundingClientRect();
+          ghX = e.clientX - r.left; ghY = e.clientY - r.top;
+          if (!ghRaf) ghRaf = requestAnimationFrame(ghFrame);
+        });
+        ghGrid.addEventListener('pointerleave', function () {
+          if (ghRaf) { cancelAnimationFrame(ghRaf); ghRaf = 0; }
+          ghCells.forEach(function (c) { c.style.transform = ''; c.style.zIndex = ''; });
+        });
+        window.addEventListener('resize', ghMeasure);
+      }
+
+      Array.prototype.forEach.call(root.querySelectorAll('.sf-print'), function (b) {
+        b.addEventListener('click', function () { window.print(); });
+      });
+    })();
+  </script>
+</div>
+
+<style is:global>
+  /* Page chrome follows the mode so overscroll and the scrollbar match */
+  html:has([data-theme="simplefolio"]) { scroll-behavior: smooth; background: #000000; color-scheme: dark; scrollbar-color: #6B6B6B #000000; }
+  html:has([data-theme="simplefolio"]) body { background: #000000; color: #FFFFFF; transition: none; }
+  html:has([data-theme="simplefolio"][data-mode="light"]) { background: #FFFFFF; color-scheme: light; scrollbar-color: #0B0B0B #FFFFFF; }
+  html:has([data-theme="simplefolio"][data-mode="light"]) body { background: #FFFFFF; color: #0B0B0B; }
+
+  /* Roles, under the names the skins override (paper, wash, display, rule, ash, graphite, ink,
+     primary, accent). Dark is the base set: black paper, white ink. */
+  [data-theme="simplefolio"] {
+    --sf-paper: #000000;
+    --sf-wash: #161616;
+    --sf-display: #000000;
+    --sf-rule: #4D4D4D;
+    --sf-ash: #BDBDBD;
+    --sf-graphite: #E6E6E6;
+    --sf-ink: #FFFFFF;
+    --sf-in: #2FD083;
+    --sf-out: #6B93FF;
+    --sf-primary: #FFD000;
+    --sf-accent: #2FD083;
+    --sf-dot: rgba(255, 255, 255, 0.13);
+    --sf-glass: #000000;
+    --sf-glass-strong: #000000;
+    --sf-shadow: 12px 12px 0 #FFFFFF;
+
+    /* Aliases kept for the skins */
+    --sf-secondary: var(--sf-primary);
+    --sf-gradient: linear-gradient(var(--sf-accent), var(--sf-accent));
+    --sf-on-accent: var(--sf-paper);
+    --sf-bg: var(--sf-paper);
+    --sf-text: var(--sf-graphite);
+    --sf-muted: var(--sf-ash);
+    --sf-glass-border: var(--sf-rule);
+    --sf-tag: color-mix(in srgb, var(--sf-accent) 14%, transparent);
+    --sf-tag-ink: var(--sf-accent);
+    --sf-mono: "Archivo", system-ui, -apple-system, sans-serif;
+
+    /* Poster inks, taken from the HQ mark's palettes. Dark mode deepens each one; --k-* are the
+       same hues at a strength that reads on a paper card. */
+    --p-black: #0B0B0B;
+    --p-red: #B00015; --p-yellow: #E8AA00; --p-blue: #1A3FA6; --p-green: #0B7A45; --p-magenta: #A30566; --p-orange: #C23A10; --p-teal: #007A71;
+    --p-on-mid: #FFFFFF; --p-acc-mid: #FFD000;
+    --k-red: #FF4D5E; --k-yellow: #FFD000; --k-blue: #6B93FF; --k-green: #2FD083; --k-magenta: #FF4DB2; --k-orange: #FF7A4D; --k-teal: #2CCFC2;
+
+    /* Block roles: what a sheet, a colour block or a card paints with. The defaults read the
+       skin roles, so a skin gets paper sheets and ink type; Default sets them per colour below. */
+    --b-bg: var(--sf-paper);
+    --b-ink: var(--sf-ink);
+    --b-acc: var(--sf-primary);
+    --b-soft: color-mix(in srgb, var(--sf-ink) 82%, var(--sf-paper));
+    --b-shade: color-mix(in srgb, var(--sf-ink) 26%, var(--sf-paper));
+    --b-card: var(--sf-display);
+    --b-card-ink: var(--sf-ink);
+    --b-line: var(--sf-ink);
+    --b-hard: var(--sf-ink);
+    --tag-bg: var(--sf-accent);
+    --tag-ink: var(--sf-paper);
+
+    /* The bar and the tool buttons are the inverse of paper, so they sit on any sheet */
+    --sf-bar-bg: var(--sf-ink);
+    --sf-bar-ink: var(--sf-paper);
+    --sf-bar-acc: var(--sf-paper);
+    /* The hero's ground and ink (Default: one pair per palette, below) */
+    --sf-hero: var(--sf-paper);
+    --sf-hero-ink: var(--sf-ink);
+
+    /* Measures */
+    --gut: clamp(16px, 3.4vw, 64px);
+    --r: clamp(12px, 1.3vw, 20px);
+    --r-lg: clamp(16px, 2vw, 30px);
+    --bw: 3px;
+    --off: clamp(7px, 0.9vw, 14px);
+
+    position: relative;
+    font-family: var(--sf-font, "Archivo", system-ui, -apple-system, sans-serif);
+    font-size: 17px;
+    font-weight: 450;
+    line-height: 1.5;
+    text-align: left;
+    color: var(--sf-ink);
+    background: var(--sf-bg);
+    overflow-x: clip;
+    isolation: isolate;
+    -webkit-font-smoothing: antialiased;
+    font-synthesis: none;
+  }
+  [data-theme="simplefolio"][data-mode="light"] {
+    --sf-paper: #FFFFFF;
+    --sf-wash: #F0F0F0;
+    --sf-display: #FFFFFF;
+    --sf-rule: #B5B5B5;
+    --sf-ash: #575757;
+    --sf-graphite: #2A2A2A;
+    --sf-ink: #0B0B0B;
+    --sf-in: #0E8A4F;
+    --sf-out: #2A5BD7;
+    --sf-primary: #E3001B;
+    --sf-accent: #2A5BD7;
+    --sf-dot: rgba(0, 0, 0, 0.14);
+    --sf-glass: #FFFFFF;
+    --sf-glass-strong: #FFFFFF;
+    --sf-shadow: 12px 12px 0 #0B0B0B;
+    --p-red: #E3001B; --p-yellow: #FFD000; --p-blue: #2A5BD7; --p-green: #19AF68; --p-magenta: #E0068C; --p-orange: #F04E23; --p-teal: #00A99D;
+    --p-on-mid: #0B0B0B; --p-acc-mid: #FFFFFF;
+    --k-red: #E3001B; --k-yellow: #0B0B0B; --k-blue: #2A5BD7; --k-green: #0E8A4F; --k-magenta: #E0068C; --k-orange: #D9411A; --k-teal: #00857B;
+  }
+
+  /* Default only: the poster's colours. One class per ink; it sets the ground, the type on it,
+     an accent for display type, a darker tone of itself for the shadows of ink-coloured things,
+     and the key colour its paper cards pick up. */
+  [data-theme="simplefolio"]:not([data-skin]) { --tag-bg: #FFD000; --tag-ink: #0B0B0B; --sf-bar-acc: var(--p-red); }
+  [data-theme="simplefolio"]:not([data-skin])[data-mode="light"] { --sf-bar-acc: #FFD000; }
+  [data-theme="simplefolio"]:not([data-skin]) .sf-c-red { --b-bg: var(--p-red); --b-ink: #FFFFFF; --b-acc: #FFD000; --b-key: var(--k-red); --b-shade: color-mix(in srgb, #000 30%, var(--p-red)); }
+  [data-theme="simplefolio"]:not([data-skin]) .sf-c-yellow { --b-bg: var(--p-yellow); --b-ink: #0B0B0B; --b-acc: var(--p-red); --b-key: var(--k-yellow); --b-shade: color-mix(in srgb, #000 26%, var(--p-yellow)); }
+  [data-theme="simplefolio"]:not([data-skin]) .sf-c-blue { --b-bg: var(--p-blue); --b-ink: #FFFFFF; --b-acc: #FFD000; --b-key: var(--k-blue); --b-shade: color-mix(in srgb, #000 34%, var(--p-blue)); }
+  [data-theme="simplefolio"]:not([data-skin]) .sf-c-green { --b-bg: var(--p-green); --b-ink: var(--p-on-mid); --b-acc: var(--p-acc-mid); --b-key: var(--k-green); --b-shade: color-mix(in srgb, #000 30%, var(--p-green)); }
+  [data-theme="simplefolio"]:not([data-skin]) .sf-c-magenta { --b-bg: var(--p-magenta); --b-ink: #FFFFFF; --b-acc: #FFD000; --b-key: var(--k-magenta); --b-shade: color-mix(in srgb, #000 32%, var(--p-magenta)); }
+  [data-theme="simplefolio"]:not([data-skin]) .sf-c-orange { --b-bg: var(--p-orange); --b-ink: var(--p-on-mid); --b-acc: var(--p-acc-mid); --b-key: var(--k-orange); --b-shade: color-mix(in srgb, #000 30%, var(--p-orange)); }
+  [data-theme="simplefolio"]:not([data-skin]) .sf-c-teal { --b-bg: var(--p-teal); --b-ink: var(--p-on-mid); --b-acc: var(--p-acc-mid); --b-key: var(--k-teal); --b-shade: color-mix(in srgb, #000 30%, var(--p-teal)); }
+  [data-theme="simplefolio"]:not([data-skin]) .sf-c-paper { --b-bg: var(--sf-paper); --b-ink: var(--sf-ink); --b-acc: var(--sf-primary); --b-key: var(--sf-primary); --b-shade: color-mix(in srgb, var(--sf-ink) 26%, var(--sf-paper)); }
+  /* Skins: sheets alternate paper and wash so one sliding over the next still reads */
+  [data-theme="simplefolio"][data-skin] .sf-sheet:nth-of-type(even) { --b-bg: var(--sf-wash); }
+
+  /* The hero's ground follows the palette cycle (data-pal, set by the script with each palette),
+     so the cube contrasts with it at every step: on paper the cube is always printed in black,
+     with the headline in black or white over it; on black the cube is white glass (black on the
+     yellow) and a white headline keeps a hard shadow so it stays clear of the cube's lines.
+     The ground never takes blue: the sheet under the hero (About) is blue, and with square-cut
+     sheets the two would run together. */
+  [data-theme="simplefolio"]:not([data-skin]) { --sf-hero: var(--p-yellow); --sf-hero-ink: #0B0B0B; --sf-hero-cube: #0B0B0B; --sf-hero-ts: none; }
+  [data-theme="simplefolio"]:not([data-skin]):is([data-pal="1"], [data-pal="2"], [data-pal="3"], [data-pal="4"], [data-pal="5"], [data-pal="6"], [data-pal="7"]) {
+    --sf-hero-cube: #FFFFFF; --sf-hero-ts: 0.035em 0.04em 0 color-mix(in srgb, #000 50%, var(--sf-hero));
+  }
+  [data-theme="simplefolio"]:not([data-skin])[data-mode="light"] { --sf-hero-cube: #0B0B0B; --sf-hero-ts: none; }
+  [data-theme="simplefolio"]:not([data-skin])[data-pal="2"] { --sf-hero: var(--p-orange); --sf-hero-ink: var(--p-on-mid); }
+  [data-theme="simplefolio"]:not([data-skin])[data-pal="3"] { --sf-hero: var(--p-red); --sf-hero-ink: #FFFFFF; }
+  [data-theme="simplefolio"]:not([data-skin]):is([data-pal="4"], [data-pal="7"]) { --sf-hero: var(--p-green); --sf-hero-ink: var(--p-on-mid); }
+  [data-theme="simplefolio"]:not([data-skin])[data-pal="5"] { --sf-hero: var(--p-magenta); --sf-hero-ink: #FFFFFF; }
+  [data-theme="simplefolio"]:not([data-skin]):is([data-pal="1"], [data-pal="6"]) { --sf-hero: var(--p-teal); --sf-hero-ink: var(--p-on-mid); }
+
+  [data-theme="simplefolio"] *, [data-theme="simplefolio"] *::before, [data-theme="simplefolio"] *::after { box-sizing: border-box; }
+  [data-theme="simplefolio"] p { margin: 0 0 16px; }
+  [data-theme="simplefolio"] a { text-decoration: none; color: inherit; }
+  [data-theme="simplefolio"] :is(h1, h2, h3, h4) { margin: 0; }
+  [data-theme="simplefolio"] :is(ul, ol) { margin: 0; padding: 0; list-style: none; }
+  [data-theme="simplefolio"] button { font: inherit; color: inherit; }
+  [data-theme="simplefolio"] :focus-visible { outline: 3px solid var(--b-ink); outline-offset: 3px; }
+  [data-theme="simplefolio"] .sf-cv { display: none; }
+
+  /* Display type: Archivo at its narrowest and heaviest, set tight, in capitals */
+  [data-theme="simplefolio"] :is(.sf-big, .sf-section-title, .sf-hero-title) {
+    font-family: var(--sf-head, inherit); font-weight: 900; font-stretch: 62%; line-height: 0.88; letter-spacing: -0.01em; text-transform: uppercase;
+  }
+  [data-theme="simplefolio"] .sf-grad { color: var(--b-acc); }
+  [data-theme="simplefolio"] .sf-muted { color: var(--b-soft); }
+
+  /* Registered colours so palette changes blend on the mark */
+  @property --hq-h { syntax: "<color>"; inherits: true; initial-value: #F1F1F1; }
+  @property --hq-q { syntax: "<color>"; inherits: true; initial-value: #F1F1F1; }
+  @property --hq-hd { syntax: "<color>"; inherits: true; initial-value: #F1F1F1; }
+  @property --hq-qd { syntax: "<color>"; inherits: true; initial-value: #F1F1F1; }
+  @property --sf-primary { syntax: "<color>"; inherits: true; initial-value: #E3001B; }
+  @property --sf-accent { syntax: "<color>"; inherits: true; initial-value: #2A5BD7; }
+
+  /* ---------------------------------------------------------------- Sheets */
+  /* Every section is a sheet of one flat colour, cut square: where one sheet slides over another,
+     two colours meet on a straight line, with no rounded shoulders and no edge strip (the owner
+     found those read as a generated card). With the script (class sf-stack) each sheet is sticky:
+     it scrolls until its bottom meets the bottom of the screen (or its top the top, if shorter),
+     holds, and the next sheet slides over it. */
+  [data-theme="simplefolio"] .sf-sheet {
+    position: relative; z-index: 1; padding: clamp(26px, 4.4vw, 66px) var(--gut) clamp(84px, 9vw, 150px);
+    overflow: clip; container-type: inline-size;
+    /* A link to a sheet stops it short of the top, so its title lands clear of the bar and the tools. */
+    scroll-margin-top: 24px;
+  }
+  [data-theme="simplefolio"] :is(.sf-sheet, .sf-blk, .sf-card) {
+    --b-soft: color-mix(in srgb, var(--b-ink) 82%, var(--b-bg));
+    background: var(--b-bg); color: var(--b-ink);
+  }
+  [data-theme="simplefolio"].sf-stack .sf-sheet { position: sticky; top: min(0px, calc(100lvh - var(--sf-h, 100lvh))); }
+  /* The mark lands on the contact sheet, so that one scrolls with the footer instead of holding under it */
+  [data-theme="simplefolio"].sf-stack .sf-contact, [data-theme="simplefolio"].sf-stack .sf-footer { position: relative; top: auto; }
+
+  /* A paper card on a sheet: thick rule, hard offset shadow */
+  [data-theme="simplefolio"] .sf-card {
+    --b-bg: var(--b-card); --b-ink: var(--b-card-ink); --b-acc: var(--b-key, var(--sf-primary));
+    --b-shade: color-mix(in srgb, var(--b-card-ink) 24%, var(--b-card));
+    border: var(--bw) solid var(--b-line); border-radius: var(--r); box-shadow: var(--off) var(--off) 0 var(--b-hard);
+  }
+  /* An ink slab: the sheet's type colour as a block */
+  [data-theme="simplefolio"] :is(.sf-slab, .sf-chip) { background: var(--b-ink); color: var(--b-bg); }
+  [data-theme="simplefolio"] .sf-chip { display: inline-block; padding: 6px 12px 5px; border-radius: 8px; font-size: 15px; font-weight: 800; font-stretch: 88%; line-height: 1.1; font-variant-numeric: tabular-nums; }
+  [data-theme="simplefolio"] .sf-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin: 0 0 20px; font-size: 16px; font-weight: 700; font-stretch: 92%; line-height: 1.3; }
+  [data-theme="simplefolio"] .sf-lead { max-width: 58ch; margin-bottom: 24px; font-size: clamp(18px, 1.5vw, 23px); font-weight: 500; line-height: 1.42; }
+  [data-theme="simplefolio"] .sf-project-lead { max-width: 62ch; margin-bottom: 20px; }
+
+  /* Section titles span the sheet: --ts is the width axis for this word, --tw its width in em */
+  [data-theme="simplefolio"] .sf-section-title {
+    position: relative; z-index: 0; margin: 0 0 clamp(26px, 3.4vw, 56px) -0.03em; white-space: nowrap;
+    font-size: calc(100cqw / var(--tw, 6)); font-stretch: var(--ts, 62%); line-height: 0.76; letter-spacing: -0.015em; color: var(--b-ink);
+  }
+
+  /* Buttons: ink slabs that sit on a hard shadow, lift on hover and press flat */
+  [data-theme="simplefolio"] .sf-cta {
+    display: inline-flex; align-items: center; gap: 10px; padding: 14px 22px 13px; border: 0; border-radius: 12px; background: var(--b-ink); color: var(--b-bg);
+    font: inherit; font-size: 16px; font-weight: 800; font-stretch: 92%; line-height: 1; cursor: pointer;
+    box-shadow: 5px 5px 0 var(--b-shade); transition: transform 0.14s ease, box-shadow 0.14s ease;
+  }
+  [data-theme="simplefolio"] .sf-cta:hover { transform: translate(-2px, -2px); box-shadow: 7px 7px 0 var(--b-shade); }
+  [data-theme="simplefolio"] .sf-cta:active { transform: translate(4px, 4px); box-shadow: 1px 1px 0 var(--b-shade); }
+  [data-theme="simplefolio"] .sf-cta--link {
+    padding-left: 4px; padding-right: 4px; background: none; color: var(--b-ink); box-shadow: none;
+    text-decoration: underline; text-decoration-thickness: 3px; text-underline-offset: 6px;
+  }
+  [data-theme="simplefolio"] .sf-cta--link:hover, [data-theme="simplefolio"] .sf-cta--link:active { transform: none; box-shadow: none; text-decoration-thickness: 6px; }
+  [data-theme="simplefolio"] .sf-icon-btn { width: 47px; height: 47px; padding: 0; justify-content: center; }
+  [data-theme="simplefolio"] .sf-project-actions, [data-theme="simplefolio"] .sf-about-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 14px 18px; }
+
+  /* ---------------------------------------------------------------- Chrome */
+  /* HQ mark: drawn three times, in the hero (behind the headline), in the bar and on the contact sheet. */
+  [data-theme="simplefolio"] .sf-brand {
+    --hq-h: var(--sf-ink); --hq-q: var(--sf-ink); --hq-hd: var(--sf-ink); --hq-qd: var(--sf-ink); --ink: var(--sf-ink); --bgc: var(--sf-paper);
+    display: block; width: 100%; line-height: 0; border-radius: 4px;
+    transition: --hq-h 0.4s ease 0.1s, --hq-q 0.4s ease 0.1s;
+  }
+  [data-theme="simplefolio"] .sf-brand--bar { pointer-events: auto; }
+  [data-theme="simplefolio"] .sf-brand svg { display: block; width: 100%; height: auto; }
+  [data-theme="simplefolio"] .sf-brand:focus-visible { outline: 3px solid var(--sf-bar-bg); outline-offset: 2px; }
+  /* Default: the hero's ink on the hero, the palette's own colours on the bar, the sheet's ink on the contact sheet */
+  [data-theme="simplefolio"]:not([data-skin]) .sf-brand { --hq-h: var(--sf-hero-cube); --hq-q: var(--sf-hero-cube); --bgc: var(--sf-hero); }
+  [data-theme="simplefolio"]:not([data-skin]) .sf-brand svg path { stroke-width: 1.7px; }
+  [data-theme="simplefolio"]:not([data-skin]) .sf-brand--bar { --hq-h: var(--pal-h, var(--sf-bar-ink)); --hq-q: var(--pal-q, var(--sf-bar-ink)); --bgc: var(--sf-bar-bg); }
+  [data-theme="simplefolio"]:not([data-skin]) .sf-brand--contact { --hq-h: #FFFFFF; --hq-q: #FFFFFF; --bgc: var(--p-red); }
+
+  /* The hero's ground: a fixed field behind everything. A palette change wipes the new colour
+     up over the old one, the way the sheets move. */
+  [data-theme="simplefolio"] .sf-ambient { position: fixed; inset: 0; z-index: 0; pointer-events: none; }
+  [data-theme="simplefolio"]:not([data-skin]) .sf-ambient { background: var(--sf-hero-prev, var(--sf-hero)); }
+  [data-theme="simplefolio"]:not([data-skin]) .sf-ambient::before { content: ""; position: absolute; inset: 0; background: var(--sf-hero); animation: sf-wipe-a 0.55s cubic-bezier(0.7, 0, 0.2, 1) both; }
+  [data-theme="simplefolio"]:not([data-skin])[data-pal-flip] .sf-ambient::before { animation-name: sf-wipe-b; }
+  @keyframes sf-wipe-a { from { clip-path: inset(100% 0 0 0 round 56px 56px 0 0); } to { clip-path: inset(0 0 0 0 round 0); } }
+  @keyframes sf-wipe-b { from { clip-path: inset(100% 0 0 0 round 56px 56px 0 0); } to { clip-path: inset(0 0 0 0 round 0); } }
+
+  /* Top bar: a slab holding the mark, the name and the current section. It waits above the
+     screen and drops in when the mark docks. */
+  [data-theme="simplefolio"] .sf-topbar {
+    --sf-bar: 0; position: fixed; z-index: 51; top: 12px; left: 12px; height: 56px; max-width: calc(100vw - 361px);
+    display: flex; align-items: center; gap: 12px; padding: 0 20px 0 8px; border-radius: 16px; background: var(--sf-bar-bg); color: var(--sf-bar-ink);
+    pointer-events: none; transform: translateY(calc(-100% - 24px)); transition: transform 0.45s cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+  [data-theme="simplefolio"].sf-docked .sf-topbar { transform: none; }
+  [data-theme="simplefolio"] .sf-topbar-slot { width: 44px; flex: none; }
+  [data-theme="simplefolio"] .sf-topbar-id { position: relative; display: flex; align-items: center; min-width: 0; }
+  [data-theme="simplefolio"] .sf-topbar-name { font-size: 17px; font-weight: 800; font-stretch: 112%; letter-spacing: -0.01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; pointer-events: auto; }
+  [data-theme="simplefolio"] .sf-hero-name { white-space: nowrap; color: inherit; }
+  /* The section slot is as wide as the longest label (ghost items), so nothing shifts on a change */
+  [data-theme="simplefolio"] .sf-topbar-sec { display: flex; align-items: center; gap: 12px; margin-left: 14px; opacity: 0; transition: opacity 0.3s ease; }
+  [data-theme="simplefolio"] .sf-topbar-sec--on { opacity: 1; }
+  [data-theme="simplefolio"] .sf-topbar-sep { width: 3px; height: 22px; flex: none; background: currentColor; opacity: 0.35; }
+  [data-theme="simplefolio"] .sf-topbar-roll { position: relative; display: grid; height: 26px; overflow: hidden; }
+  [data-theme="simplefolio"] .sf-roll-item {
+    grid-area: 1 / 1; display: flex; align-items: center; white-space: nowrap; font-size: 18px; font-weight: 900; font-stretch: 70%; letter-spacing: 0.01em; text-transform: uppercase;
+    color: var(--sf-bar-acc); transition: transform 0.45s cubic-bezier(0.2, 0.8, 0.2, 1), opacity 0.45s ease;
+  }
+  [data-theme="simplefolio"] .sf-roll-ghost { visibility: hidden; transition: none; }
+  [data-theme="simplefolio"] .sf-roll-in { transform: translateY(100%); opacity: 0; transition: none; }
+  [data-theme="simplefolio"] .sf-roll-out { transform: translateY(-100%); opacity: 0; }
+
+  /* Tools: print, layout, theme, mode */
+  [data-theme="simplefolio"] .sf-tools { position: fixed; z-index: 53; top: 12px; right: 12px; display: flex; gap: 8px; }
+  [data-theme="simplefolio"] .sf-mode {
+    position: relative; width: 46px; height: 46px; display: grid; place-items: center; padding: 0; border: 0; border-radius: 14px;
+    background: var(--sf-bar-bg); color: var(--sf-bar-ink); cursor: pointer; transition: transform 0.14s ease;
+  }
+  [data-theme="simplefolio"] .sf-mode:hover { transform: translate(-1px, -2px); }
+  [data-theme="simplefolio"] :is(.sf-mode, .sf-skin):focus-visible { outline: 3px solid var(--sf-bar-bg); outline-offset: 3px; box-shadow: 0 0 0 3px var(--sf-bar-ink); }
+  [data-theme="simplefolio"] .sf-mode svg { grid-area: 1 / 1; transition: opacity 0.25s, transform 0.35s cubic-bezier(0.19, 1, 0.22, 1); }
+  /* Layout switch: first in the tools and the only one with words on it, set like the bar's
+     section label, so it reads as something to press. On phones it is the icon alone. */
+  [data-theme="simplefolio"] .sf-mode.sf-design {
+    width: auto; display: inline-flex; align-items: center; gap: 9px; padding: 0 16px 0 14px; color: var(--sf-bar-acc);
+    font-size: 17px; font-weight: 900; font-stretch: 70%; letter-spacing: 0.01em; line-height: 1; text-transform: uppercase; white-space: nowrap; text-decoration: none;
+  }
+  [data-theme="simplefolio"] .sf-design svg { flex: none; }
+  /* The button shows the mode it switches to */
+  [data-theme="simplefolio"] .sf-mode-moon { opacity: 0; transform: rotate(-60deg) scale(0.6); }
+  [data-theme="simplefolio"][data-mode="light"] .sf-mode-sun { opacity: 0; transform: rotate(60deg) scale(0.6); }
+  [data-theme="simplefolio"][data-mode="light"] .sf-mode-moon { opacity: 1; transform: none; }
+  /* Theme menu: a paper card under the tool buttons, one row per skin with a swatch chip */
+  [data-theme="simplefolio"] .sf-skins {
+    position: fixed; inset: 70px 12px auto auto; margin: 0; width: 240px; max-height: calc(100vh - 90px); overflow: auto; padding: 8px;
+    border: var(--bw) solid var(--sf-ink); border-radius: 18px; background: var(--sf-paper); color: var(--sf-ink); text-align: left; box-shadow: 8px 8px 0 var(--sf-ink);
+  }
+  [data-theme="simplefolio"] .sf-skins-label { margin: 6px 8px 8px; font-size: 22px; font-weight: 900; font-stretch: 62%; line-height: 1; text-transform: uppercase; }
+  [data-theme="simplefolio"] .sf-skin {
+    display: flex; align-items: center; gap: 10px; width: 100%; padding: 8px; border: 0; border-radius: 10px; background: none;
+    font-size: 15px; font-weight: 700; color: var(--sf-ink); text-align: left; cursor: pointer;
+  }
+  [data-theme="simplefolio"] .sf-skin:hover { background: var(--sf-wash); }
+  [data-theme="simplefolio"] .sf-skin[aria-pressed="true"] { background: var(--sf-ink); color: var(--sf-paper); }
+  [data-theme="simplefolio"] .sf-skin[aria-pressed="true"]::after { content: "✓"; margin-left: auto; }
+  [data-theme="simplefolio"] .sf-skin-chip {
+    flex: none; width: 30px; height: 20px; border-radius: 5px;
+    background: radial-gradient(circle at 34% 50%, var(--b) 0 3.5px, transparent 4px), radial-gradient(circle at 68% 50%, var(--c) 0 3.5px, transparent 4px), var(--a);
+    box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--sf-ink) 40%, transparent);
+  }
+
+  /* ---------------------------------------------------------------- Hero */
+  /* One screen: name plate, the cube huge and cropped off the corner, the headline anchored on
+     the prompt bar, the sections along the bottom. The sheet itself is clear so the ground
+     (and the cube on it) shows through; only type and the bar are printed on top. */
+  [data-theme="simplefolio"] .sf-sheet.sf-hero {
+    --b-bg: var(--sf-hero); --b-ink: var(--sf-hero-ink); --b-shade: color-mix(in srgb, var(--sf-hero-ink) 24%, var(--sf-hero));
+    display: flex; flex-direction: column; min-height: 100vh; min-height: 100svh; padding: 12px var(--gut) clamp(14px, 2.4vh, 26px);
+    background: none; color: var(--sf-hero-ink);
+  }
+  [data-theme="simplefolio"]:not([data-skin]) .sf-sheet.sf-hero { --b-shade: color-mix(in srgb, #000 26%, var(--sf-hero)); }
+  [data-theme="simplefolio"] .sf-hero-mast { flex: none; display: flex; flex-direction: column; justify-content: center; min-height: 46px; max-width: calc(100% - 355px); margin: 0; font-size: 15px; font-weight: 600; line-height: 1.2; }
+  [data-theme="simplefolio"] .sf-hero-mast b { font-size: 19px; font-weight: 800; font-stretch: 112%; letter-spacing: -0.01em; }
+  /* The bar carries the name once the mark has docked */
+  [data-theme="simplefolio"].sf-docked .sf-hero-mast { visibility: hidden; }
+  [data-theme="simplefolio"] .sf-hero-inner { flex: 1; display: flex; min-height: 0; }
+  [data-theme="simplefolio"] .sf-hero-copy { flex: 1; min-width: 0; display: flex; flex-direction: column; justify-content: flex-end; }
+  [data-theme="simplefolio"] .sf-hero-mark {
+    position: absolute; z-index: -1; top: -5vh; right: -6vw; width: min(56vw, 92vh); pointer-events: none;
+    transition: width 0.6s cubic-bezier(0.2, 0.8, 0.2, 1), top 0.6s ease, right 0.6s ease;
+  }
+  /* --sf-hl-size and --sf-hl-lh are the base headline metrics; the idle headline box (AskChat) is
+     --sf-hl-lines of them tall */
+  [data-theme="simplefolio"] .sf-hero-title {
+    --sf-hl-size: clamp(40px, min(10.6vw, 17.6vh), 210px); --sf-hl-lh: 0.86; --sf-hl-lines: 4;
+    margin: 0; font-size: var(--sf-hl-size); line-height: var(--sf-hl-lh); text-align: left; text-wrap: wrap;
+  }
+  [data-theme="simplefolio"] .sf-welcome { text-shadow: var(--sf-hero-ts, none); }
+  [data-theme="simplefolio"] .sf-hero-nav {
+    flex: none; display: flex; flex-wrap: wrap; gap: 2px clamp(14px, 1.9vw, 30px); margin-top: clamp(14px, 2.6vh, 28px);
+    font-size: clamp(14px, 1.15vw, 18px); font-weight: 800; font-stretch: 88%; line-height: 1.5;
+  }
+  [data-theme="simplefolio"] .sf-hero-nav a { text-decoration: underline transparent; text-decoration-thickness: 3px; text-underline-offset: 5px; transition: text-decoration-color 0.15s; }
+  [data-theme="simplefolio"] .sf-hero-nav a:hover { text-decoration-color: currentColor; }
+
+  /* ---------------------------------------------------------------- About */
+  [data-theme="simplefolio"] .sf-about-grid { position: relative; z-index: 1; display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 7fr); gap: clamp(28px, 5vw, 92px); align-items: start; }
+  /* The portrait is cut large and laid over the title, tipped a little, on a hard shadow */
+  [data-theme="simplefolio"] .sf-about-image { margin-top: clamp(-130px, -7.5vw, -28px); transform: rotate(-2.5deg); }
+  [data-theme="simplefolio"] .sf-portrait {
+    position: relative; width: 100%; aspect-ratio: 4 / 5; overflow: hidden; border: var(--bw) solid var(--p-black); border-radius: var(--r-lg);
+    box-shadow: calc(var(--off) * 1.5) calc(var(--off) * 1.5) 0 var(--b-acc);
+  }
+  [data-theme="simplefolio"] .sf-portrait img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: center 12%; }
+  /* A loupe follows the pointer over the portrait: a magnified copy of the photo in a hard ring.
+     It springs after the pointer and stretches along its motion (script in the inline JS). */
+  [data-theme="simplefolio"] .sf-svg-defs { position: absolute; width: 0; height: 0; }
+  [data-theme="simplefolio"] .sf-lens {
+    position: absolute; left: 0; top: 0; width: 150px; height: 150px; margin: -75px 0 0 -75px; border-radius: 50%;
+    overflow: hidden; pointer-events: none; transform: scale(0); will-change: transform;
+    box-shadow: inset 0 0 0 5px var(--p-black), inset 0 0 0 9px #FFD000;
+  }
+  [data-theme="simplefolio"] .sf-lens-view { position: absolute; inset: -12px; z-index: -1; background-repeat: no-repeat; filter: url(#sf-liquid) saturate(1.15); }
+  [data-theme="simplefolio"] .sf-about-info { display: flex; flex-direction: column; padding-top: clamp(0px, 1vw, 16px); }
+  [data-theme="simplefolio"] .sf-about-text { margin-bottom: 26px; }
+  [data-theme="simplefolio"] .sf-about-list { display: grid; gap: 12px; max-width: 66ch; margin-bottom: 30px; font-size: 17px; line-height: 1.45; }
+  [data-theme="simplefolio"] :is(.sf-about-list, .sf-experience-highlights, .sf-cap-proof, .sf-detail-role ul) li { position: relative; padding-left: 24px; }
+  [data-theme="simplefolio"] :is(.sf-about-list, .sf-experience-highlights, .sf-cap-proof, .sf-detail-role ul) li::before { content: ""; position: absolute; left: 0; top: 0.44em; width: 11px; height: 11px; background: var(--b-acc); }
+  /* Stats: four colour blocks of big numerals, stepped */
+  [data-theme="simplefolio"] .sf-stats { position: relative; z-index: 1; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: clamp(12px, 1.8vw, 28px); margin-top: clamp(40px, 5.4vw, 84px); }
+  [data-theme="simplefolio"] .sf-stat {
+    display: flex; flex-direction: column; padding: clamp(14px, 1.6vw, 24px) clamp(14px, 1.6vw, 24px) clamp(16px, 1.8vw, 26px);
+    border: var(--bw) solid var(--p-black); border-radius: var(--r-lg); box-shadow: var(--off) var(--off) 0 var(--p-black);
+  }
+  [data-theme="simplefolio"] .sf-stat:nth-child(even) { transform: translateY(clamp(10px, 1.8vw, 28px)); }
+  [data-theme="simplefolio"] .sf-stat b { font-size: clamp(76px, 13vw, 210px); line-height: 0.8; letter-spacing: 0; }
+  [data-theme="simplefolio"] .sf-stat span { margin-top: 10px; font-size: clamp(18px, 1.9vw, 30px); font-weight: 900; font-stretch: 75%; line-height: 1; text-transform: uppercase; }
+  [data-theme="simplefolio"] .sf-stat em { margin-top: 6px; font-size: 15px; font-style: normal; font-weight: 600; line-height: 1.3; color: var(--b-soft); }
+
+  /* ---------------------------------------------------------------- Features: text beside a site window */
+  [data-theme="simplefolio"] .sf-feature { position: relative; z-index: 1; display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: clamp(28px, 4.4vw, 80px); align-items: start; scroll-margin-top: 90px; }
+  [data-theme="simplefolio"] .sf-feature--flip, [data-theme="simplefolio"] .sf-job--flip .sf-feature { grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); }
+  [data-theme="simplefolio"] .sf-feature--flip .sf-feature-shot, [data-theme="simplefolio"] .sf-job--flip .sf-feature-shot { order: -1; transform: rotate(-1.4deg); }
+  [data-theme="simplefolio"] .sf-feature-title { margin-bottom: 18px; font-size: clamp(44px, 6.5vw, 122px); overflow-wrap: break-word; }
+  [data-theme="simplefolio"] .sf-feature-title--long { font-size: clamp(34px, 4.2vw, 74px); }
+  /* The window is laid over the giant title above it */
+  [data-theme="simplefolio"] .sf-feature-shot { position: relative; margin-top: clamp(-110px, -6.2vw, -18px); transform: rotate(1.4deg); }
+  [data-theme="simplefolio"] .sf-shot-link { display: block; width: 100%; padding: 0; border: 0; border-radius: var(--r-lg); background: none; font: inherit; color: inherit; text-align: inherit; cursor: zoom-in; }
+  [data-theme="simplefolio"] .sf-shot-link:focus-visible { outline-offset: 8px; }
+  [data-theme="simplefolio"] .sf-shot {
+    position: relative; display: flex; flex-direction: column; aspect-ratio: 16 / 10.4; overflow: hidden; text-align: left;
+    background: var(--b-card); color: var(--b-card-ink); border: var(--bw) solid var(--b-line); border-radius: var(--r-lg);
+    box-shadow: calc(var(--off) * 1.5) calc(var(--off) * 1.5) 0 var(--b-hard);
+    transition: transform 0.5s cubic-bezier(0.155, 1.105, 0.295, 1.12), box-shadow 0.25s ease; transform-style: preserve-3d; will-change: transform;
+  }
+  [data-theme="simplefolio"] .sf-shot.sf-tilting { transition: box-shadow 0.25s ease, transform 0.3s cubic-bezier(0.03, 0.98, 0.52, 0.99); }
+  [data-theme="simplefolio"] .sf-shot-link:hover .sf-shot { box-shadow: calc(var(--off) * 2.2) calc(var(--off) * 2.2) 0 var(--b-hard); }
+  [data-theme="simplefolio"] .sf-glare-wrap { display: none; }
+  [data-theme="simplefolio"] .sf-shot-bar { display: flex; align-items: center; gap: 7px; height: 42px; padding: 0 14px; flex: none; background: var(--b-line); color: var(--b-card); }
+  [data-theme="simplefolio"] .sf-shot-bar i { width: 11px; height: 11px; flex: none; border-radius: 50%; background: #19AF68; }
+  [data-theme="simplefolio"] .sf-shot-bar i:first-child { background: #FF3B4E; }
+  [data-theme="simplefolio"] .sf-shot-bar i:nth-child(2) { background: #FFD000; }
+  [data-theme="simplefolio"] .sf-shot-bar .sf-url { min-width: 0; margin-left: 10px; padding: 4px 14px 3px; border-radius: 7px; background: var(--b-card); color: var(--b-card-ink); font-size: 13px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  [data-theme="simplefolio"] .sf-url-tag { flex: none; padding: 4px 9px 3px; border-radius: 7px; background: var(--tag-bg); color: var(--tag-ink); font-size: 12px; font-style: normal; font-weight: 800; line-height: 1.2; white-space: nowrap; }
+  [data-theme="simplefolio"] .sf-expand { margin-left: auto; flex: none; font-size: 13px; font-weight: 800; opacity: 0; transform: translateX(-4px); transition: opacity 0.2s, transform 0.2s; }
+  [data-theme="simplefolio"] .sf-shot-link:hover .sf-expand, [data-theme="simplefolio"] .sf-shot-link:focus-visible .sf-expand { opacity: 1; transform: none; }
+  [data-theme="simplefolio"] .sf-site { position: relative; flex: 1; min-height: 0; overflow: hidden; background: var(--b-card); }
+  [data-theme="simplefolio"] .sf-site img { display: block; width: 100%; height: auto; transform: translateY(0); transition: transform 2.4s cubic-bezier(0.45, 0, 0.2, 1); }
+  /* Hovering scrolls the page a little, like skimming the site */
+  [data-theme="simplefolio"] .sf-shot-link:hover .sf-site img { transform: translateY(-18%); }
+  /* The caption is two labels stuck on the screenshot */
+  [data-theme="simplefolio"] .sf-site-caption { position: absolute; left: 14px; bottom: 14px; max-width: calc(100% - 28px); display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }
+  [data-theme="simplefolio"] .sf-shot-years { padding: 5px 10px 4px; border-radius: 7px; background: var(--tag-bg); color: var(--tag-ink); font-size: 13px; font-weight: 800; line-height: 1.2; font-variant-numeric: tabular-nums; }
+  [data-theme="simplefolio"] .sf-site-role { padding: 7px 12px 6px; border-radius: 8px; background: var(--b-line); color: var(--b-card); font-size: 15px; font-weight: 700; line-height: 1.25; }
+  /* No site to show: the window is an ink block with the initial cropped in its corner */
+  [data-theme="simplefolio"] .sf-shot-body { position: relative; flex: 1; display: flex; flex-direction: column; justify-content: flex-end; align-items: flex-start; gap: 10px; padding: clamp(18px, 2.6vw, 38px); overflow: hidden; background: var(--b-card-ink); color: var(--b-card); }
+  [data-theme="simplefolio"] .sf-shot-initial { position: absolute; right: -0.04em; top: -0.16em; font-size: clamp(220px, 34vw, 520px); line-height: 1; color: var(--tag-bg); pointer-events: none; }
+  [data-theme="simplefolio"] .sf-shot-name { position: relative; font-size: clamp(34px, 5vw, 80px); overflow-wrap: anywhere; }
+  [data-theme="simplefolio"] .sf-shot-role { position: relative; max-width: 34em; font-size: 16px; font-weight: 600; }
+  [data-theme="simplefolio"] .sf-shot-stats { position: relative; display: flex; flex-wrap: wrap; gap: 8px; }
+  [data-theme="simplefolio"] .sf-shot-stats > span { padding: 5px 10px 4px; border-radius: 7px; background: var(--b-card); color: var(--b-card-ink); font-size: 13px; font-weight: 700; }
+  [data-theme="simplefolio"] .sf-shot-stats b { font-weight: 900; }
+
+  /* Role details: hidden on the page (the dialog shows a copy) */
+  [data-theme="simplefolio"] .sf-details { display: none; }
+  [data-theme="simplefolio"] .sf-details-inner { display: grid; grid-template-columns: minmax(0, 1fr); text-align: left; }
+  [data-theme="simplefolio"] .sf-detail-role { padding-top: 30px; }
+  [data-theme="simplefolio"] .sf-detail-role:first-child { padding-top: 6px; }
+  [data-theme="simplefolio"] .sf-detail-role h4 { margin-bottom: 4px; font-size: 21px; font-weight: 800; font-stretch: 88%; line-height: 1.2; }
+  [data-theme="simplefolio"] .sf-detail-meta { margin-bottom: 14px; font-size: 14px; font-weight: 700; color: var(--sf-ash); }
+  [data-theme="simplefolio"] .sf-detail-role ul { display: grid; gap: 10px; font-size: 15.5px; line-height: 1.5; }
+  [data-theme="simplefolio"] .sf-detail-role li::before { background: var(--sf-primary); }
+
+  /* ---------------------------------------------------------------- Experience */
+  /* The line-up: the whole career as rows of giant names; a row inverts under the pointer */
+  [data-theme="simplefolio"] .sf-lineup { position: relative; z-index: 1; border-top: var(--bw) solid var(--b-ink); }
+  [data-theme="simplefolio"] .sf-lineup li { border-bottom: var(--bw) solid var(--b-ink); }
+  [data-theme="simplefolio"] .sf-lineup-row {
+    display: grid; grid-template-columns: 13ch minmax(0, 1fr) minmax(0, 26ch); align-items: center; gap: 0 clamp(14px, 2.4vw, 40px); width: 100%;
+    padding: clamp(9px, 1vw, 15px) clamp(6px, 1vw, 16px) clamp(7px, 0.8vw, 12px); border: 0; background: none; color: inherit; text-align: left; cursor: pointer;
+    transition: background-color 0.12s, color 0.12s, padding 0.2s cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+  [data-theme="simplefolio"] .sf-lineup-years { white-space: nowrap; font-size: clamp(15px, 1.5vw, 23px); font-weight: 800; font-stretch: 88%; font-variant-numeric: tabular-nums; color: var(--b-acc); }
+  [data-theme="simplefolio"] .sf-lineup-name { font-size: clamp(30px, 4.7vw, 76px); line-height: 0.9; }
+  [data-theme="simplefolio"] .sf-lineup-role { font-size: clamp(14px, 1.15vw, 18px); font-weight: 700; line-height: 1.25; }
+  [data-theme="simplefolio"] .sf-lineup-role small { display: block; font-size: 0.86em; font-weight: 500; }
+  [data-theme="simplefolio"] .sf-lineup-row:is(:hover, :focus-visible) { background: var(--b-ink); color: var(--b-bg); padding-left: clamp(14px, 2.2vw, 36px); }
+  [data-theme="simplefolio"] .sf-lineup-row:is(:hover, :focus-visible) .sf-lineup-years { color: inherit; }
+  [data-theme="simplefolio"] .sf-lineup-row:focus-visible { outline-offset: -3px; outline-color: var(--b-bg); }
+  /* A featured employer: its name across the sheet, the site window laid over it */
+  [data-theme="simplefolio"] .sf-job { scroll-margin-top: 0; }
+  [data-theme="simplefolio"] .sf-job-name { position: relative; z-index: 0; margin: clamp(6px, 1vw, 16px) 0 clamp(20px, 2.4vw, 40px) -0.02em; font-size: clamp(46px, 9.4vw, 158px); line-height: 0.84; overflow-wrap: anywhere; }
+  [data-theme="simplefolio"] .sf-job .sf-feature-shot { margin-top: clamp(-70px, -4vw, -12px); }
+  [data-theme="simplefolio"] .sf-project-roles { display: grid; gap: 12px; margin-bottom: 22px; }
+  [data-theme="simplefolio"] .sf-project-roles li { display: flex; flex-direction: column; padding-left: 16px; border-left: 6px solid var(--b-ink); line-height: 1.25; }
+  [data-theme="simplefolio"] .sf-project-roles strong { font-size: clamp(19px, 1.7vw, 26px); font-weight: 800; font-stretch: 88%; }
+  [data-theme="simplefolio"] .sf-project-roles span { font-size: 15px; font-weight: 600; color: var(--b-soft); font-variant-numeric: tabular-nums; }
+  [data-theme="simplefolio"] .sf-experience-highlights { display: grid; gap: 10px; max-width: 62ch; margin-bottom: 26px; font-size: 17px; line-height: 1.5; }
+  [data-theme="simplefolio"] .sf-experience-highlights li::before { background: var(--b-ink); }
+  /* The rest of the career, as paper cards */
+  [data-theme="simplefolio"] .sf-career-group { scroll-margin-top: 90px; }
+  [data-theme="simplefolio"] .sf-career-group + .sf-career-group { margin-top: clamp(52px, 6.4vw, 100px); }
+  [data-theme="simplefolio"] .sf-career-heading { margin: clamp(6px, 1vw, 16px) 0 clamp(22px, 2.8vw, 44px) -0.02em; font-size: clamp(44px, 8.6vw, 142px); line-height: 0.84; }
+  [data-theme="simplefolio"] .sf-career-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: clamp(20px, 2.6vw, 40px); align-items: start; }
+  [data-theme="simplefolio"] .sf-career-entry { padding: clamp(18px, 2.2vw, 34px); border-radius: var(--r-lg); scroll-margin-top: 96px; }
+  [data-theme="simplefolio"] .sf-career-entry:nth-child(even) { margin-top: clamp(0px, 2.4vw, 36px); }
+  [data-theme="simplefolio"] .sf-career-entry h4 { margin-bottom: 14px; font-size: clamp(30px, 3.5vw, 56px); line-height: 0.9; overflow-wrap: anywhere; }
+  [data-theme="simplefolio"] .sf-career-role { display: flex; flex-direction: column; margin: 0 0 12px; line-height: 1.3; }
+  [data-theme="simplefolio"] .sf-career-role strong { font-size: 19px; font-weight: 800; font-stretch: 88%; }
+  [data-theme="simplefolio"] .sf-career-role span { font-size: 14.5px; font-weight: 600; color: var(--b-soft); }
+  [data-theme="simplefolio"] .sf-career-entry .sf-experience-highlights { margin-bottom: 16px; font-size: 16px; }
+  [data-theme="simplefolio"] .sf-short-role-list { display: grid; gap: 14px; font-size: 16px; line-height: 1.35; }
+  [data-theme="simplefolio"] .sf-short-role-list span { display: block; font-size: 14.5px; font-weight: 600; color: var(--b-soft); }
+  [data-theme="simplefolio"] .sf-short-role-company { display: block; padding: 0; border: 0; background: none; font-size: 19px; font-weight: 800; font-stretch: 88%; cursor: pointer; text-decoration: underline; text-decoration-thickness: 3px; text-underline-offset: 4px; }
+  [data-theme="simplefolio"] .sf-short-role-company:hover { text-decoration-thickness: 6px; }
+
+  /* ---------------------------------------------------------------- Open source */
+  [data-theme="simplefolio"] .sf-proj { min-width: 0; }
+  [data-theme="simplefolio"] .sf-gh { --gh: var(--b-key, var(--sf-accent)); position: relative; z-index: 1; margin-top: clamp(52px, 6.4vw, 100px); padding: clamp(18px, 2.4vw, 36px); border-radius: var(--r-lg); }
+  [data-theme="simplefolio"] .sf-gh-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 10px 24px; margin-bottom: 22px; }
+  [data-theme="simplefolio"] .sf-gh-total { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 16px; margin: 0; font-size: clamp(16px, 1.5vw, 22px); font-weight: 800; font-stretch: 88%; }
+  [data-theme="simplefolio"] .sf-gh-total b { font-size: clamp(64px, 9.4vw, 156px); line-height: 0.8; color: var(--gh); }
+  /* Vertical padding gives the swelling cells room inside the scroll box, which clips */
+  [data-theme="simplefolio"] .sf-gh-scroll { overflow-x: auto; padding: 18px 14px 22px; margin: -18px -14px -16px; direction: rtl; }
+  [data-theme="simplefolio"] .sf-gh-chart { direction: ltr; --sf-gh-cell: 11px; --sf-gh-gap: 4px; min-width: max-content; }
+  [data-theme="simplefolio"] .sf-gh-months,
+  [data-theme="simplefolio"] .sf-gh-grid {
+    /* Cells stretch to fill the width, but never shrink below --sf-gh-cell (then it scrolls) */
+    display: grid; grid-template-columns: repeat(var(--sf-gh-weeks), minmax(var(--sf-gh-cell), 1fr)); column-gap: var(--sf-gh-gap);
+  }
+  [data-theme="simplefolio"] .sf-gh-months { margin-bottom: 8px; font-size: 13px; font-weight: 700; }
+  /* Zero-width labels overflow their column so they never widen it */
+  [data-theme="simplefolio"] .sf-gh-months span { grid-row: 1; width: 0; white-space: nowrap; overflow: visible; }
+  [data-theme="simplefolio"] .sf-gh-grid { position: relative; grid-template-rows: repeat(7, auto); row-gap: var(--sf-gh-gap); }
+  [data-theme="simplefolio"] .sf-gh-grid i { position: relative; aspect-ratio: 1; transition: transform 0.35s cubic-bezier(0.2, 0.8, 0.2, 1); will-change: transform; }
+  [data-theme="simplefolio"] .sf-gh i { display: block; border-radius: 3px; background: color-mix(in srgb, var(--b-ink) 10%, var(--b-bg)); }
+  [data-theme="simplefolio"] .sf-gh i[data-level="1"] { background: color-mix(in srgb, var(--gh) 32%, var(--b-bg)); }
+  [data-theme="simplefolio"] .sf-gh i[data-level="2"] { background: color-mix(in srgb, var(--gh) 58%, var(--b-bg)); }
+  [data-theme="simplefolio"] .sf-gh i[data-level="3"] { background: color-mix(in srgb, var(--gh) 82%, var(--b-bg)); }
+  [data-theme="simplefolio"] .sf-gh i[data-level="4"] { background: var(--b-ink); }
+  [data-theme="simplefolio"] .sf-gh-legend { display: flex; align-items: center; justify-content: flex-end; gap: 4px; margin: 14px 0 0; font-size: 13px; font-weight: 700; }
+  [data-theme="simplefolio"] .sf-gh-legend i { width: 12px; height: 12px; }
+  [data-theme="simplefolio"] .sf-gh-legend i:first-child { margin-left: 4px; }
+  [data-theme="simplefolio"] .sf-gh-legend i:last-child { margin-right: 4px; }
+
+  /* ---------------------------------------------------------------- Capabilities: six colour blocks */
+  [data-theme="simplefolio"] .sf-cap-grid { position: relative; z-index: 1; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(18px, 2.4vw, 38px); }
+  [data-theme="simplefolio"] .sf-cap {
+    display: flex; flex-direction: column; padding: clamp(20px, 2.4vw, 36px); border: var(--bw) solid var(--b-line); border-radius: var(--r-lg);
+    box-shadow: var(--off) var(--off) 0 var(--b-hard); transition: transform 0.16s ease, box-shadow 0.16s ease;
+  }
+  [data-theme="simplefolio"] .sf-cap:hover { transform: translate(-4px, -4px); box-shadow: calc(var(--off) + 4px) calc(var(--off) + 4px) 0 var(--b-hard); }
+  [data-theme="simplefolio"] .sf-cap-title { margin-bottom: 16px; font-size: clamp(32px, 3.5vw, 58px); line-height: 0.9; overflow-wrap: anywhere; }
+  [data-theme="simplefolio"] .sf-cap-claim { margin: 0 0 22px; font-size: 18px; font-weight: 600; line-height: 1.4; }
+  [data-theme="simplefolio"] .sf-cap-proof { display: grid; gap: 9px; margin-top: auto; padding-top: 18px; border-top: var(--bw) solid var(--b-ink); font-size: 15.5px; line-height: 1.42; }
+  [data-theme="simplefolio"] .sf-cap-proof li::before { width: 9px; height: 9px; background: var(--b-ink); }
+
+  /* ---------------------------------------------------------------- Certifications */
+  [data-theme="simplefolio"] .sf-cert-grid { position: relative; z-index: 1; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: clamp(14px, 1.9vw, 30px); }
+  [data-theme="simplefolio"] .sf-cert { position: relative; display: flex; flex-direction: column; min-height: 196px; padding: 18px 18px 20px; }
+  [data-theme="simplefolio"] .sf-cert-logo { position: absolute; right: 14px; top: 14px; width: 46px; height: 46px; display: grid; place-items: center; border-radius: 11px; background: var(--b-ink); color: var(--b-bg); }
+  [data-theme="simplefolio"] .sf-cert-logo:has(img) { background: #FFFFFF; border: 2px solid var(--b-ink); }
+  [data-theme="simplefolio"] .sf-cert-logo svg { width: 24px; height: 24px; fill: currentColor; }
+  [data-theme="simplefolio"] .sf-cert-logo img { width: 32px; height: 32px; object-fit: contain; }
+  [data-theme="simplefolio"] .sf-cert-logo span { font-weight: 900; }
+  [data-theme="simplefolio"] .sf-cert-year { font-size: clamp(44px, 4.8vw, 76px); line-height: 0.84; font-variant-numeric: tabular-nums; }
+  [data-theme="simplefolio"] .sf-cert strong { margin: 14px 0 10px; font-size: 17px; font-weight: 800; font-stretch: 92%; line-height: 1.25; }
+  [data-theme="simplefolio"] .sf-cert-issuer { margin-top: auto; font-size: 14.5px; font-weight: 600; color: var(--b-soft); }
+  [data-theme="simplefolio"] .sf-cert-count { display: flex; flex-direction: column; justify-content: space-between; gap: 12px; min-height: 196px; padding: 16px 18px 18px; border-radius: var(--r); box-shadow: var(--off) var(--off) 0 var(--b-shade); }
+  [data-theme="simplefolio"] .sf-cert-count b { font-size: clamp(120px, 14vw, 230px); line-height: 0.74; letter-spacing: -0.03em; }
+  [data-theme="simplefolio"] .sf-cert-count span { font-size: 17px; font-weight: 800; font-stretch: 88%; line-height: 1.2; }
+
+  /* ---------------------------------------------------------------- Honors */
+  [data-theme="simplefolio"] .sf-honors { position: relative; z-index: 1; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: clamp(22px, 3.2vw, 52px); align-items: start; }
+  [data-theme="simplefolio"] .sf-honor { padding: clamp(20px, 2.6vw, 40px); border-radius: var(--r-lg); transform: rotate(-1.1deg); }
+  [data-theme="simplefolio"] .sf-honor:nth-child(even) { margin-top: clamp(0px, 3vw, 44px); transform: rotate(1deg); }
+  [data-theme="simplefolio"] .sf-honor-title { margin-bottom: 14px; font-size: clamp(38px, 5.2vw, 88px); overflow-wrap: anywhere; }
+  [data-theme="simplefolio"] .sf-honor-issuer { margin-bottom: 10px; font-size: 17px; font-weight: 800; font-stretch: 92%; line-height: 1.3; }
+  [data-theme="simplefolio"] .sf-honor .sf-project-lead { margin-bottom: 0; }
+
+  /* ---------------------------------------------------------------- Posts */
+  [data-theme="simplefolio"] .sf-posts { position: relative; z-index: 1; display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: clamp(28px, 4.4vw, 80px); align-items: start; }
+  [data-theme="simplefolio"] .sf-posts-text { margin: 0 0 30px; font-size: clamp(40px, 5.8vw, 100px); }
+  [data-theme="simplefolio"] .sf-posts-list { display: grid; gap: clamp(22px, 3vw, 44px); margin-top: clamp(-100px, -5.4vw, -16px); }
+  [data-theme="simplefolio"] .sf-post { padding: clamp(16px, 2vw, 28px); border-radius: var(--r-lg); transform: rotate(1.1deg); }
+  [data-theme="simplefolio"] .sf-post-head { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; }
+  [data-theme="simplefolio"] .sf-post-avatar { width: 44px; height: 44px; flex: none; border-radius: 50%; border: var(--bw) solid var(--b-ink); }
+  [data-theme="simplefolio"] .sf-post-who { display: flex; flex-direction: column; min-width: 0; line-height: 1.25; }
+  [data-theme="simplefolio"] .sf-post-who b { display: inline-flex; align-items: center; gap: 4px; font-size: 17px; font-weight: 800; }
+  [data-theme="simplefolio"] .sf-post-check { color: var(--b-acc); }
+  [data-theme="simplefolio"] .sf-post-who span { font-size: 14px; font-weight: 600; color: var(--b-soft); }
+  [data-theme="simplefolio"] .sf-post-x { margin-left: auto; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 10px; background: var(--b-ink); color: var(--b-bg); }
+  [data-theme="simplefolio"] .sf-post-text { margin: 0 0 16px; max-width: 70ch; font-size: 17px; line-height: 1.5; white-space: pre-line; overflow-wrap: anywhere; }
+  [data-theme="simplefolio"] .sf-post-text a, [data-theme="simplefolio"] .sf-post-foot a { font-weight: 700; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 3px; }
+  [data-theme="simplefolio"] .sf-post-photos { display: grid; gap: 8px; margin-bottom: 14px; }
+  [data-theme="simplefolio"] .sf-post-photos img { display: block; width: 100%; height: auto; border: 2px solid var(--b-ink); border-radius: 10px; }
+  [data-theme="simplefolio"] .sf-post-foot { display: flex; align-items: center; gap: 18px; font-size: 14.5px; font-weight: 700; }
+  [data-theme="simplefolio"] .sf-post-foot a { margin-left: auto; }
+  [data-theme="simplefolio"] .sf-posts-fallback { min-height: 220px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; border-radius: var(--r-lg); font-weight: 800; }
+
+  /* ---------------------------------------------------------------- Contact */
+  /* The pitch set huge, the six channels as paper tiles, and the place the HQ mark lands:
+     as large as in the hero and cropped off the same edge */
+  [data-theme="simplefolio"] .sf-contact-card { position: relative; z-index: 1; display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 4fr); gap: clamp(24px, 4vw, 72px); align-items: center; }
+  [data-theme="simplefolio"] .sf-contact-body { position: relative; min-width: 0; }
+  [data-theme="simplefolio"] .sf-contact-lede { max-width: 12.5em; margin: 0 0 clamp(26px, 3.2vw, 48px); font-size: clamp(44px, 7.4vw, 126px); }
+  [data-theme="simplefolio"] .sf-contact-links { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: clamp(12px, 1.5vw, 22px); }
+  [data-theme="simplefolio"] .sf-contact-link { display: flex; align-items: center; gap: 14px; padding: 13px 16px; transition: transform 0.14s ease, box-shadow 0.14s ease; }
+  [data-theme="simplefolio"] .sf-contact-link:hover { transform: translate(-3px, -3px); box-shadow: calc(var(--off) + 3px) calc(var(--off) + 3px) 0 var(--b-hard); }
+  [data-theme="simplefolio"] .sf-contact-link svg { flex: none; width: 24px; height: 24px; }
+  [data-theme="simplefolio"] .sf-contact-link span { display: flex; flex-direction: column; min-width: 0; font-size: 16px; font-weight: 600; line-height: 1.3; overflow-wrap: anywhere; }
+  [data-theme="simplefolio"] .sf-contact-link em { font-size: 19px; font-style: normal; font-weight: 900; font-stretch: 70%; line-height: 1.05; text-transform: uppercase; }
+  [data-theme="simplefolio"] .sf-contact-link b { margin-left: auto; font-size: 20px; font-weight: 800; transition: transform 0.14s ease; }
+  [data-theme="simplefolio"] .sf-contact-link:hover b { transform: translate(3px, -3px); }
+  [data-theme="simplefolio"] .sf-contact-foot { margin: clamp(22px, 2.6vw, 36px) 0 0; }
+  [data-theme="simplefolio"] .sf-flags { font-size: 34px; letter-spacing: 0.12em; line-height: 1; }
+  [data-theme="simplefolio"] .sf-contact-mark { position: relative; width: 136%; }
+
+  /* ---------------------------------------------------------------- Footer */
+  [data-theme="simplefolio"] .sf-sheet.sf-footer { --b-bg: var(--sf-ink); --b-ink: var(--sf-paper); --b-acc: var(--sf-paper); --b-shade: color-mix(in srgb, var(--sf-paper) 30%, var(--sf-ink)); padding-bottom: 0; }
+  [data-theme="simplefolio"]:not([data-skin]) .sf-sheet.sf-footer { --b-acc: var(--p-red); }
+  [data-theme="simplefolio"]:not([data-skin])[data-mode="light"] .sf-sheet.sf-footer { --b-acc: #FFD000; }
+  [data-theme="simplefolio"] .sf-footer-row { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: clamp(22px, 3vw, 44px); }
+  [data-theme="simplefolio"] .sf-footer-text { margin: 0; font-weight: 700; }
+  [data-theme="simplefolio"] .sf-footer-name { margin: 0 0 -0.1em -0.03em; white-space: nowrap; font-size: calc(100cqw / var(--tw, 6)); font-stretch: var(--ts, 100%); line-height: 0.76; letter-spacing: -0.015em; color: var(--b-acc); }
+
+  /* ---------------------------------------------------------------- Expanded browser window */
+  html:has(#sf-browser[open]) { overflow: hidden; }
+  [data-theme="simplefolio"] .sf-browser {
+    position: fixed; inset: 0; margin: auto; width: min(1360px, calc(100vw - 64px)); height: calc(100vh - 64px); height: calc(100dvh - 64px);
+    max-width: none; max-height: none; padding: 0; overflow: hidden; display: none; flex-direction: column;
+    color: var(--sf-ink); background: var(--sf-paper); border: 4px solid var(--sf-ink); border-radius: 28px;
+    box-shadow: 16px 16px 0 var(--tag-bg); text-align: left;
+  }
+  [data-theme="simplefolio"] .sf-browser[open] { display: flex; }
+  [data-theme="simplefolio"] .sf-browser::backdrop { background: rgba(0, 0, 0, 0.74); }
+  [data-theme="simplefolio"] .sf-browser :focus-visible { outline-color: var(--sf-ink); }
+  [data-theme="simplefolio"] .sf-browser-bar { flex: none; display: flex; align-items: center; gap: 10px; height: 60px; padding: 0 12px 0 20px; background: var(--sf-ink); color: var(--sf-paper); }
+  [data-theme="simplefolio"] .sf-browser-bar :focus-visible { outline-color: var(--sf-paper); }
+  [data-theme="simplefolio"] .sf-dot { width: 14px; height: 14px; padding: 0; border: 0; border-radius: 50%; background: #19AF68; flex: none; }
+  [data-theme="simplefolio"] .sf-dot--close { background: #FF3B4E; cursor: pointer; }
+  [data-theme="simplefolio"] .sf-dot--close + .sf-dot { background: #FFD000; }
+  [data-theme="simplefolio"] .sf-browser-nav { display: flex; gap: 4px; margin-left: 10px; }
+  [data-theme="simplefolio"] .sf-browser-step,
+  [data-theme="simplefolio"] .sf-browser-close {
+    display: grid; place-items: center; width: 38px; height: 36px; padding: 0; border: 0; border-radius: 10px;
+    background: color-mix(in srgb, var(--sf-paper) 16%, var(--sf-ink)); color: var(--sf-paper); font-size: 17px; font-weight: 800; line-height: 1; cursor: pointer;
+  }
+  [data-theme="simplefolio"] .sf-browser-step:hover:not(:disabled),
+  [data-theme="simplefolio"] .sf-browser-close:hover { background: var(--sf-paper); color: var(--sf-ink); }
+  [data-theme="simplefolio"] .sf-browser-step:disabled { opacity: 0.35; cursor: default; }
+  [data-theme="simplefolio"] .sf-browser-url {
+    flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; height: 36px; padding: 0 12px; margin: 0 6px;
+    background: var(--sf-paper); color: var(--sf-ink); border-radius: 10px; font-size: 14px; font-weight: 700; white-space: nowrap; overflow: hidden;
+  }
+  [data-theme="simplefolio"] .sf-browser-url svg { flex: none; }
+  [data-theme="simplefolio"] .sf-browser-url span { overflow: hidden; text-overflow: ellipsis; }
+  [data-theme="simplefolio"] .sf-browser-open { flex: none; padding: 10px 14px 9px; border-radius: 10px; background: var(--tag-bg); color: var(--tag-ink); font-size: 14px; font-weight: 800; white-space: nowrap; }
+  [data-theme="simplefolio"] .sf-browser-open[hidden] { display: none; }
+  [data-theme="simplefolio"] .sf-browser-body { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) 460px; }
+  [data-theme="simplefolio"] .sf-browser-page { min-height: 0; overflow-y: auto; overscroll-behavior: contain; background: var(--sf-wash); }
+  [data-theme="simplefolio"] .sf-browser-page img { display: block; width: 100%; height: auto; }
+  [data-theme="simplefolio"] .sf-browser-offline { height: 100%; min-height: 320px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; background: var(--sf-ink); color: var(--sf-paper); }
+  [data-theme="simplefolio"] .sf-browser-offline span { font-size: clamp(160px, 26vw, 360px); font-weight: 900; font-stretch: 62%; line-height: 0.8; color: var(--tag-bg); }
+  [data-theme="simplefolio"] .sf-browser-offline p { margin: 0; font-size: 16px; font-weight: 800; }
+  [data-theme="simplefolio"] .sf-browser-exp:focus { outline: none; }
+  [data-theme="simplefolio"] .sf-browser-exp { min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 30px 32px 44px; border-left: 4px solid var(--sf-ink); background: var(--sf-paper); }
+  [data-theme="simplefolio"] .sf-browser-label { display: inline-block; margin: 0 0 14px; padding: 5px 11px 4px; border-radius: 8px; background: var(--sf-ink); color: var(--sf-paper); font-size: 14px; font-weight: 800; line-height: 1.2; }
+  [data-theme="simplefolio"] .sf-browser-title { margin: 0 0 12px; font-size: clamp(40px, 4vw, 62px); font-weight: 900; font-stretch: 62%; line-height: 0.9; text-transform: uppercase; overflow-wrap: anywhere; }
+  [data-theme="simplefolio"] .sf-browser-meta { margin: 0 0 8px; padding-bottom: 20px; border-bottom: 4px solid var(--sf-ink); font-size: 15px; font-weight: 700; }
+  ::view-transition-group(sf-browser) { animation-duration: 0.45s; animation-timing-function: cubic-bezier(0.2, 0.8, 0.2, 1); }
+
+  /* ---------------------------------------------------------------- Responsive */
+  @media (max-width: 1100px) {
+    [data-theme="simplefolio"] .sf-cap-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    [data-theme="simplefolio"] .sf-cert-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    [data-theme="simplefolio"] .sf-lineup-row { grid-template-columns: 12ch minmax(0, 1fr) minmax(0, 20ch); }
+  }
+  @media (max-width: 900px) {
+    [data-theme="simplefolio"] .sf-topbar-sec { display: none; }
+    [data-theme="simplefolio"] .sf-about-grid, [data-theme="simplefolio"] .sf-feature, [data-theme="simplefolio"] .sf-feature--flip, [data-theme="simplefolio"] .sf-job--flip .sf-feature, [data-theme="simplefolio"] .sf-posts, [data-theme="simplefolio"] .sf-contact-card { grid-template-columns: minmax(0, 1fr); }
+    [data-theme="simplefolio"] .sf-about-image { width: min(78%, 420px); margin-top: clamp(-60px, -6vw, -20px); }
+    [data-theme="simplefolio"] .sf-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    [data-theme="simplefolio"] .sf-stat:nth-child(even) { transform: none; }
+    /* Stacked: the window comes first, over the title, and the words follow */
+    [data-theme="simplefolio"] .sf-feature-shot, [data-theme="simplefolio"] .sf-feature--flip .sf-feature-shot, [data-theme="simplefolio"] .sf-job--flip .sf-feature-shot { order: -1; margin-top: clamp(-50px, -5vw, -14px); }
+    [data-theme="simplefolio"] .sf-job .sf-feature-shot { margin-top: clamp(-36px, -3vw, -10px); }
+    [data-theme="simplefolio"] .sf-posts-list { margin-top: 0; }
+    [data-theme="simplefolio"] .sf-lineup-row { grid-template-columns: minmax(0, 1fr); gap: 2px; }
+    [data-theme="simplefolio"] .sf-career-list, [data-theme="simplefolio"] .sf-honors { grid-template-columns: minmax(0, 1fr); }
+    [data-theme="simplefolio"] .sf-career-entry:nth-child(even), [data-theme="simplefolio"] .sf-honor:nth-child(even) { margin-top: 0; }
+    [data-theme="simplefolio"] .sf-contact-mark { width: min(64%, 340px); justify-self: end; margin-right: -12%; }
+    [data-theme="simplefolio"] .sf-gh-chart { --sf-gh-gap: 3px; }
+  }
+  @media (max-width: 860px) {
+    [data-theme="simplefolio"] .sf-browser { width: 100vw; height: 100vh; height: 100dvh; border: 0; border-radius: 0; box-shadow: none; }
+    [data-theme="simplefolio"] .sf-browser-bar { gap: 6px; height: 54px; padding: 0 8px 0 12px; }
+    [data-theme="simplefolio"] .sf-browser-bar > .sf-dot:not(.sf-dot--close) { display: none; }
+    [data-theme="simplefolio"] .sf-browser-nav { margin-left: 2px; }
+    [data-theme="simplefolio"] .sf-browser-url { margin: 0 2px; padding: 0 8px; }
+    [data-theme="simplefolio"] .sf-browser-url svg,
+    [data-theme="simplefolio"] .sf-browser-url .sf-url-tag { display: none; }
+    [data-theme="simplefolio"] .sf-browser-open { padding: 10px; font-size: 0; }
+    [data-theme="simplefolio"] .sf-browser-open::after { content: "↗"; font-size: 15px; }
+    [data-theme="simplefolio"] .sf-browser-body { grid-template-columns: minmax(0, 1fr); grid-template-rows: 40% minmax(0, 1fr); }
+    [data-theme="simplefolio"] .sf-browser-exp { border-left: 0; border-top: 4px solid var(--sf-ink); padding: 22px 20px 32px; }
+    [data-theme="simplefolio"] .sf-expand { display: none; }
+  }
+  @media (max-width: 600px) {
+    [data-theme="simplefolio"] { font-size: 16px; }
+    [data-theme="simplefolio"] .sf-sheet { padding-top: 22px; padding-bottom: 76px; }
+    [data-theme="simplefolio"] .sf-sheet:not(.sf-job) { scroll-margin-top: 52px; }
+    [data-theme="simplefolio"] .sf-topbar { top: 10px; left: 10px; height: 50px; gap: 9px; padding: 0 14px 0 7px; border-radius: 14px; max-width: calc(100vw - 205px); }
+    [data-theme="simplefolio"] .sf-topbar-slot { width: 38px; }
+    [data-theme="simplefolio"] .sf-topbar-name { font-size: 14px; }
+    [data-theme="simplefolio"] .sf-tools { top: 10px; right: 10px; gap: 5px; }
+    [data-theme="simplefolio"] .sf-mode { width: 40px; height: 40px; border-radius: 12px; }
+    [data-theme="simplefolio"] .sf-mode.sf-design { width: 40px; padding: 0; justify-content: center; }
+    [data-theme="simplefolio"] .sf-design-label { display: none; }
+    [data-theme="simplefolio"] .sf-skins { inset: 60px 10px auto auto; }
+    [data-theme="simplefolio"] .sf-sheet.sf-hero { padding-top: 10px; }
+    [data-theme="simplefolio"] .sf-hero-mast { min-height: 40px; max-width: calc(100% - 195px); font-size: 13px; }
+    [data-theme="simplefolio"] .sf-hero-mast b { font-size: 16px; }
+    [data-theme="simplefolio"] .sf-hero-nav { gap: 0 14px; font-size: 14px; }
+    [data-theme="simplefolio"] .sf-section-title { margin-bottom: 24px; }
+    [data-theme="simplefolio"] .sf-about-image { width: 84%; }
+    [data-theme="simplefolio"] .sf-stat b { font-size: clamp(64px, 22vw, 110px); }
+    [data-theme="simplefolio"] .sf-stat em { font-size: 13.5px; }
+    [data-theme="simplefolio"] .sf-cap-grid, [data-theme="simplefolio"] .sf-contact-links { grid-template-columns: minmax(0, 1fr); }
+    [data-theme="simplefolio"] .sf-cert-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    [data-theme="simplefolio"] .sf-cert { min-height: 172px; padding: 14px 14px 16px; }
+    [data-theme="simplefolio"] .sf-cert-logo { width: 38px; height: 38px; right: 10px; top: 10px; }
+    [data-theme="simplefolio"] .sf-cert-logo svg { width: 20px; height: 20px; }
+    [data-theme="simplefolio"] .sf-cert strong { font-size: 15px; }
+    [data-theme="simplefolio"] .sf-cert-count { min-height: 172px; }
+    [data-theme="simplefolio"] .sf-shot { aspect-ratio: 4 / 4.2; }
+    [data-theme="simplefolio"] .sf-shot-bar { height: 38px; padding: 0 10px; }
+    [data-theme="simplefolio"] .sf-honor, [data-theme="simplefolio"] .sf-honor:nth-child(even), [data-theme="simplefolio"] .sf-post { transform: none; }
+    [data-theme="simplefolio"] .sf-contact-mark { width: 62%; margin-right: -16%; }
+  }
+
+  /* Upright screens: the cube fills the top of the hero and runs off its corner, and the
+     headline gets a fifth line */
+  /* The narrowest phones: smaller tool buttons, so the docked bar beside them still fits the name. */
+  @media (max-width: 380px) {
+    [data-theme="simplefolio"] .sf-tools { gap: 4px; }
+    [data-theme="simplefolio"] .sf-mode { width: 36px; height: 36px; border-radius: 11px; }
+    [data-theme="simplefolio"] .sf-mode.sf-design { width: 36px; }
+    [data-theme="simplefolio"] .sf-topbar { max-width: calc(100vw - 186px); padding-right: 9px; }
+    [data-theme="simplefolio"] .sf-hero-mast { max-width: calc(100% - 176px); }
+  }
+  @media (max-aspect-ratio: 4 / 5) {
+    [data-theme="simplefolio"] .sf-hero-mark { top: 5vh; right: -22vw; width: min(104vw, 60vh); }
+    [data-theme="simplefolio"] .sf-hero-title { --sf-hl-size: clamp(34px, min(13.4vw, 7.4vh), 120px); --sf-hl-lines: 5; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    html:has([data-theme="simplefolio"]) { scroll-behavior: auto; }
+    [data-theme="simplefolio"] *, [data-theme="simplefolio"] *::before, [data-theme="simplefolio"] *::after { transition: none !important; animation: none !important; }
+  }
+
+  /* Print: only the plain résumé (.sf-cv). One column, black on white, standard
+     headings and system fonts so ATS parsers and PDF text extraction read it cleanly. */
+  @media print {
+    @page { size: A4; margin: 14mm 16mm; }
+    html:has([data-theme="simplefolio"]), html:has([data-theme="simplefolio"]) body { background: #fff !important; color: #000 !important; color-scheme: light !important; }
+    [data-theme="simplefolio"] { background: #fff !important; color: #000; text-align: left; font-family: Arial, Helvetica, sans-serif; overflow: visible; }
+    [data-theme="simplefolio"] > :not(.sf-cv) { display: none !important; }
+    [data-theme="simplefolio"] .sf-cv { display: block; font-size: 10pt; line-height: 1.4; color: #000; }
+    [data-theme="simplefolio"] .sf-cv h1 { margin: 0; font-size: 20pt; font-weight: 700; letter-spacing: 0; }
+    [data-theme="simplefolio"] .sf-cv-title { margin: 2pt 0 4pt; font-size: 11.5pt; font-weight: 700; }
+    [data-theme="simplefolio"] .sf-cv-contact { margin: 0 0 10pt; padding-bottom: 8pt; border-bottom: 1pt solid #000; font-size: 9.5pt; }
+    [data-theme="simplefolio"] .sf-cv section { margin: 0 0 10pt; padding: 0; }
+    [data-theme="simplefolio"] .sf-cv h2 { margin: 0 0 5pt; padding-bottom: 2pt; border-bottom: 0.5pt solid #777; font-size: 11pt; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; break-after: avoid; }
+    [data-theme="simplefolio"] .sf-cv h3 { margin: 0; font-size: 10.5pt; font-weight: 700; break-after: avoid; }
+    [data-theme="simplefolio"] .sf-cv p { margin: 0 0 4pt; font-size: 10pt; }
+    [data-theme="simplefolio"] .sf-cv-meta { font-style: italic; }
+    [data-theme="simplefolio"] .sf-cv ul { margin: 2pt 0 0; padding-left: 14pt; list-style: disc; }
+    [data-theme="simplefolio"] .sf-cv li { margin: 0 0 2pt; font-size: 10pt; }
+    [data-theme="simplefolio"] .sf-cv-job { margin-bottom: 8pt; break-inside: avoid-page; }
+    [data-theme="simplefolio"] .sf-cv-skill { margin-bottom: 2pt; }
+  }
+</style>

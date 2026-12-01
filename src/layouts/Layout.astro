@@ -1,20 +1,27 @@
 ---
 import "../styles/global.css";
 import { resume } from "../data/resume";
+import { designs, type Design } from "../data/designs";
 
 interface Props {
   title: string;
   description?: string;
+  design: Design["id"];
 }
 
 const {
   title,
   description = `Founder of ArkaType Intelligence, building Agentic Cyber Intelligence. ${resume.yearsOfExperience}+ years in Network Intelligence, Cloud Architecture, and Cyber Security.`,
+  design,
 } = Astro.props;
+const current = designs.find((d) => d.id === design)!;
+const isDefault = current === designs[0];
+// Other layouts a returning visitor may have chosen, by id.
+const otherPaths = Object.fromEntries(designs.filter((d) => d !== current).map((d) => [d.id, d.path]));
 ---
 
 <!doctype html>
-<html lang="en">
+<html lang="en" data-design={design}>
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content" />
@@ -23,7 +30,13 @@ const {
     <link rel="icon" type="image/svg+xml" href="/favicon.svg?v=4" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=4" />
     <link rel="manifest" href="/site.webmanifest?v=4" />
-    <meta name="theme-color" content="#0D0D0D" />
+    <meta name="theme-color" content={current.themeColor} />
+    {isDefault
+      ? <script is:inline define:vars={{ otherPaths }}>
+          // This is the default layout. A visitor who chose another one with the layout button is sent to it.
+          try { var p = otherPaths[localStorage.getItem('sf-design')]; if (p) location.replace(p + location.search + location.hash); } catch (e) {}
+        </script>
+      : <meta name="robots" content="noindex, follow" />}
     <title>{title}</title>
     <meta name="description" content={description} />
     <meta name="author" content={resume.name} />
@@ -42,7 +55,7 @@ const {
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
-      href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500&display=swap"
+      href={`https://fonts.googleapis.com/css2?${current.fonts}&display=swap`}
       rel="stylesheet"
     />
   </head>

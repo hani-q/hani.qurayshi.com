@@ -100,6 +100,8 @@ function cursorLine(onEnter: () => void) {
 }
 
 export function initChat(root: HTMLElement) {
+  // The page's layout (src/data/designs.ts). The hero differs between them where noted below.
+  const design = root.dataset.design;
   const ask = root.querySelector<HTMLElement>("[data-sf-ask]");
   const data = document.getElementById("sf-chat-data");
   const hero = root.querySelector<HTMLElement>(".sf-hero");
@@ -118,18 +120,6 @@ export function initChat(root: HTMLElement) {
   const geminiOpt = $<HTMLButtonElement>('[data-sf-opt="gemini"]');
   const smartBox = toggle(smartOpt);
   const geminiBox = toggle(geminiOpt);
-
-  // The HQ mark is positioned from the hero placeholder; Simplefolio's docking script watches the
-  // hero copy's size itself. Chat state changes also animate padding, which resizes nothing, so
-  // for their duration tell it to remeasure each frame ('sf:layout', not a fake window resize).
-  const layoutChanged = () => window.dispatchEvent(new Event("sf:layout"));
-  let followUntil = 0;
-  const follow = () => { layoutChanged(); if (performance.now() < followUntil) requestAnimationFrame(follow); };
-  new MutationObserver(() => {
-    const idle = performance.now() >= followUntil;
-    followUntil = performance.now() + 900;
-    if (idle) requestAnimationFrame(follow);
-  }).observe(hero, { attributes: true, attributeFilter: ["class"] });
 
   // ---- Intro: a random welcome prompt streams in like model output; the prompt line (with
   // its own cursor) fades in after it.
@@ -151,8 +141,10 @@ export function initChat(root: HTMLElement) {
   // The idle headline is a fixed-height box (AskChat's CSS); a line that still overflows it at
   // the --long/--longer size is stepped down (--sf-hl-fit) until it fits; a line too long for the
   // box even at the 13px floor (only on the narrowest phones) grows the box to hold it
-  // (--sf-hl-grow) rather than run into the prompt line. Measured on the full
-  // line before it streams in, and again when fonts load, the theme changes or the width changes.
+  // (--sf-hl-grow) rather than run into the prompt line. In Poster a line shorter than the box is
+  // pushed down by the space left over (--sf-hl-pad), so it sits on the prompt bar instead of
+  // leaving a gap above it. Measured on the full line before it streams in, and again when fonts
+  // load, the theme changes or the width changes, so words never move while tokens arrive.
   // While a line streams in the box holds only part of it, so a refit then waits for the stream
   // to finish (streamWelcome) rather than measuring the partial text.
   let streaming = false;
@@ -160,16 +152,27 @@ export function initChat(root: HTMLElement) {
     if (streaming) return;
     welcome.style.removeProperty("--sf-hl-fit");
     welcome.style.removeProperty("--sf-hl-grow");
-    if (hero.classList.contains("sf-hero--ask") || welcome.scrollHeight <= welcome.clientHeight + 1) return;
-    // Text area scales with the square of the size: jump close in one step, then trim.
-    let size = parseFloat(getComputedStyle(welcome).fontSize) * Math.sqrt(welcome.clientHeight / welcome.scrollHeight);
-    for (;;) {
-      size = Math.max(13, size);
-      welcome.style.setProperty("--sf-hl-fit", `${size.toFixed(1)}px`);
-      if (welcome.scrollHeight <= welcome.clientHeight + 1) return;
-      if (size === 13) { welcome.style.setProperty("--sf-hl-grow", `${welcome.scrollHeight}px`); return; }
-      size *= 0.95;
+    welcome.style.removeProperty("--sf-hl-pad");
+    if (hero.classList.contains("sf-hero--ask")) return;
+    // Too tall for the box, or (a wide theme face and a long word) too wide for it.
+    const over = () => welcome.scrollHeight > welcome.clientHeight + 1 || welcome.scrollWidth > welcome.clientWidth + 1;
+    if (over()) {
+      // Text area scales with the square of the size: jump close in one step, then trim.
+      let size = parseFloat(getComputedStyle(welcome).fontSize) * Math.sqrt(welcome.clientHeight / welcome.scrollHeight);
+      for (;;) {
+        size = Math.max(13, size);
+        welcome.style.setProperty("--sf-hl-fit", `${size.toFixed(1)}px`);
+        if (!over()) break;
+        if (size === 13) { welcome.style.setProperty("--sf-hl-grow", `${welcome.scrollHeight}px`); return; }
+        size *= 0.95;
+      }
     }
+    if (design !== "poster") return;
+    const box = welcome.offsetHeight;
+    welcome.style.height = "auto";
+    const free = box - welcome.offsetHeight;
+    welcome.style.height = "";
+    if (free > 1) welcome.style.setProperty("--sf-hl-pad", `${Math.floor(free)}px`);
   };
   // Height-only resizes (a phone's toolbar showing or hiding while scrolling) can't change the fit.
   let fitWidth = window.innerWidth;
@@ -190,6 +193,11 @@ export function initChat(root: HTMLElement) {
     if (!root.classList.contains("sf-typing")) { title.append(heroLine); setTimeout(rotate); return; }
     const saved = title.cloneNode(true);
     try {
+      // Poster anchors the first line to the bar before it streams, so wait (briefly) for the display face.
+      if (design === "poster") {
+        await Promise.race([document.fonts?.load?.(`900 40px ${getComputedStyle(title).fontFamily}`).catch(() => {}), wait(1500)]);
+        fitWelcome();
+      }
       const typeWelcome = blank([welcome]);
       root.classList.add("sf-typing-run");
       root.classList.remove("sf-typing");
@@ -357,6 +365,8 @@ export function initChat(root: HTMLElement) {
   // only takes over once the visitor presses Enter (or the return key on that line).
   input.addEventListener("input", () => {
     typed.textContent = heroTyped.textContent = input.value;
+    // The headline's prompt line sets longer questions smaller so they stay inside the tile.
+    heroLine.dataset.len = input.value.length > 40 ? "l" : input.value.length > 12 ? "m" : "";
     if (!opts.hidden || !input.value.trim()) return;
     geminiOpt.hidden = !geminiAvailable;
     gpu().then((a) => {
@@ -482,9 +492,21 @@ export function initChat(root: HTMLElement) {
   function enterChat() {
     if (chatting) return;
     chatting = true;
-    if (window.scrollY > 0) window.scrollTo({ top: 0, behavior: reduced ? "auto" : "smooth" });
-    hero!.classList.add("sf-hero--ask", "sf-hero--chat");
-    fitViewport();
+    const apply = () => { hero!.classList.add("sf-hero--ask", "sf-hero--chat"); fitViewport(); };
+    // In Bento, at the top of the page, the takeover is a view transition: the prompt tile grows,
+    // the tiles that stay move to their rail and the rest fade (the names are in Bento's CSS,
+    // applied only while .sf-vt is set).
+    const start = design === "bento" ? (document as any).startViewTransition?.bind(document) : null;
+    if (!start || reduced || window.scrollY > 0) {
+      if (window.scrollY > 0) window.scrollTo({ top: 0, behavior: reduced ? "auto" : "smooth" });
+      apply();
+      return;
+    }
+    root.classList.add("sf-vt");
+    const done = () => root.classList.remove("sf-vt");
+    try {
+      start(apply).finished.then(done, done);
+    } catch { done(); apply(); }
   }
 
   // No visible box: clicks on the headline or prompt focus the input (this is what opens the
@@ -622,6 +644,7 @@ export function initChat(root: HTMLElement) {
     const q = input.value.trim();
     if (!q || busy) return;
     input.value = typed.textContent = heroTyped.textContent = "";
+    heroLine.dataset.len = "";
     submit(q);
   });
 }
