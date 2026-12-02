@@ -870,6 +870,14 @@ const otherDesign = designs.find((d) => d.id !== "poster")!;
           range.selectNodeContents(el);
           var w = range.getBoundingClientRect().width, size = parseFloat(getComputedStyle(el).fontSize);
           if (w > 0 && size > 0) el.style.setProperty('--tw', (w / size).toFixed(3));
+          // A theme's face has no width axis and snaps its glyphs to the pixel at each size, so
+          // its width in em at the new size can come out wider than at the old one: shrink
+          // until the title is inside its sheet (Default is exact after the one pass above).
+          if (root.hasAttribute('data-skin')) for (var i = 0; i < 5; i++) {
+            w = range.getBoundingClientRect().width; size = parseFloat(getComputedStyle(el).fontSize);
+            if (!(w > 0 && size > 0) || w / size <= parseFloat(el.style.getPropertyValue('--tw'))) break;
+            el.style.setProperty('--tw', (w / size * 1.004).toFixed(3));
+          }
         });
       }
       if (document.fonts && document.fonts.ready) {
@@ -1326,8 +1334,7 @@ const otherDesign = designs.find((d) => d.id !== "poster")!;
   [data-theme="simplefolio"]:not([data-skin]) .sf-c-orange { --b-bg: var(--p-orange); --b-ink: var(--p-on-mid); --b-acc: var(--p-acc-mid); --b-key: var(--k-orange); --b-shade: color-mix(in srgb, #000 30%, var(--p-orange)); }
   [data-theme="simplefolio"]:not([data-skin]) .sf-c-teal { --b-bg: var(--p-teal); --b-ink: var(--p-on-mid); --b-acc: var(--p-acc-mid); --b-key: var(--k-teal); --b-shade: color-mix(in srgb, #000 30%, var(--p-teal)); }
   [data-theme="simplefolio"]:not([data-skin]) .sf-c-paper { --b-bg: var(--sf-paper); --b-ink: var(--sf-ink); --b-acc: var(--sf-primary); --b-key: var(--sf-primary); --b-shade: color-mix(in srgb, var(--sf-ink) 26%, var(--sf-paper)); }
-  /* Skins: sheets alternate paper and wash so one sliding over the next still reads */
-  [data-theme="simplefolio"][data-skin] .sf-sheet:nth-of-type(even) { --b-bg: var(--sf-wash); }
+  /* Skins: each theme paints the sheets with its own inks (see "Themes (skins) on the poster") */
 
   /* The hero's ground follows the palette cycle (data-pal, set by the script with each palette),
      so the cube contrasts with it at every step: on paper the cube is always printed in black,
@@ -1918,6 +1925,519 @@ const otherDesign = designs.find((d) => d.id !== "poster")!;
     [data-theme="simplefolio"] .sf-hero-mark { top: 5vh; right: -22vw; width: min(104vw, 60vh); }
     [data-theme="simplefolio"] .sf-hero-title { --sf-hl-size: clamp(34px, min(13.4vw, 7.4vh), 120px); --sf-hl-lines: 5; }
   }
+
+  /* ---------------------------------------------------------------- Themes (skins) on the poster */
+  /* Default paints the sheets from the cube's palettes. A theme paints them from its own: seven
+     inks under Default's slot names (--p-*), the type on each (--o-*) and an accent (--a-*), a
+     hero ground and a cube colour, all set per theme under "Theme inks" below. Every rule from
+     here to the reduced-motion block is scoped to [data-skin], so Default never reads it. */
+  [data-theme="simplefolio"][data-skin] {
+    background-color: var(--sf-hero);
+    --sf-hero-cube: var(--sf-mark); --sf-bar-acc: var(--sf-paper); --soft: 90%;
+    /* Corners follow the theme: square unless it sets a radius */
+    --r: var(--sf-radius, 0px); --r-lg: var(--sf-radius, 0px); --r-s: min(var(--sf-radius, 0px), 12px);
+    /* Display type: no theme face has Archivo's width axis, so each theme scales the headline
+       (--hl), the other display type (--big) and the big numerals (--num) to its face */
+    --hl: 1; --hl-m: var(--hl); --hl-lines: 4; --hl-lines-m: 5; --hl-lh: 0.9; --big: 1; --big-m: var(--big); --num: 1; --big-lh: 0.92; --big-ls: 0em; --big-w: 900; --big-style: normal; --cap: 0.73;
+    --t-max: 22cqw; --t-lh: 0.8;
+  }
+  [data-theme="simplefolio"][data-skin] .sf-c-red { --b-bg: var(--p-red); --b-ink: var(--o-red); --b-acc: var(--a-red); --b-shade: var(--d-red, color-mix(in srgb, #000 30%, var(--p-red))); }
+  [data-theme="simplefolio"][data-skin] .sf-c-yellow { --b-bg: var(--p-yellow); --b-ink: var(--o-yellow); --b-acc: var(--a-yellow); --b-shade: var(--d-yellow, color-mix(in srgb, #000 30%, var(--p-yellow))); }
+  [data-theme="simplefolio"][data-skin] .sf-c-blue { --b-bg: var(--p-blue); --b-ink: var(--o-blue); --b-acc: var(--a-blue); --b-shade: var(--d-blue, color-mix(in srgb, #000 30%, var(--p-blue))); }
+  [data-theme="simplefolio"][data-skin] .sf-c-green { --b-bg: var(--p-green); --b-ink: var(--o-green); --b-acc: var(--a-green); --b-shade: var(--d-green, color-mix(in srgb, #000 30%, var(--p-green))); }
+  [data-theme="simplefolio"][data-skin] .sf-c-magenta { --b-bg: var(--p-magenta); --b-ink: var(--o-magenta); --b-acc: var(--a-magenta); --b-shade: var(--d-magenta, color-mix(in srgb, #000 30%, var(--p-magenta))); }
+  [data-theme="simplefolio"][data-skin] .sf-c-orange { --b-bg: var(--p-orange); --b-ink: var(--o-orange); --b-acc: var(--a-orange); --b-shade: var(--d-orange, color-mix(in srgb, #000 30%, var(--p-orange))); }
+  [data-theme="simplefolio"][data-skin] .sf-c-teal { --b-bg: var(--p-teal); --b-ink: var(--o-teal); --b-acc: var(--a-teal); --b-shade: var(--d-teal, color-mix(in srgb, #000 30%, var(--p-teal))); }
+  [data-theme="simplefolio"][data-skin] .sf-c-paper { --b-bg: var(--sf-paper); --b-ink: var(--sf-ink); --b-acc: var(--sf-primary); --b-shade: color-mix(in srgb, var(--sf-ink) 26%, var(--sf-paper)); }
+  /* Cards throw their hard shadow in the theme's ink; on a sheet of that colour, in --h-* */
+  [data-theme="simplefolio"][data-skin] .sf-sheet.sf-c-red { --b-hard: var(--h-red, var(--sf-ink)); }
+  [data-theme="simplefolio"][data-skin] .sf-sheet.sf-c-yellow { --b-hard: var(--h-yellow, var(--sf-ink)); }
+  [data-theme="simplefolio"][data-skin] .sf-sheet.sf-c-blue { --b-hard: var(--h-blue, var(--sf-ink)); }
+  [data-theme="simplefolio"][data-skin] .sf-sheet.sf-c-green { --b-hard: var(--h-green, var(--sf-ink)); }
+  [data-theme="simplefolio"][data-skin] .sf-sheet.sf-c-magenta { --b-hard: var(--h-magenta, var(--sf-ink)); }
+  [data-theme="simplefolio"][data-skin] .sf-sheet.sf-c-orange { --b-hard: var(--h-orange, var(--sf-ink)); }
+  [data-theme="simplefolio"][data-skin] .sf-sheet.sf-c-teal { --b-hard: var(--h-teal, var(--sf-ink)); }
+  [data-theme="simplefolio"][data-skin] :is(.sf-sheet, .sf-blk, .sf-card) { --b-soft: color-mix(in srgb, var(--b-ink) var(--soft), var(--b-bg)); }
+  [data-theme="simplefolio"][data-skin] .sf-sheet.sf-hero { --b-shade: var(--sf-hero-shade, color-mix(in srgb, var(--sf-hero-ink) 28%, var(--sf-hero))); }
+  [data-theme="simplefolio"][data-skin] .sf-sheet.sf-footer { --b-acc: var(--sf-bar-acc); }
+  [data-theme="simplefolio"][data-skin] .sf-stat { border-color: var(--b-line); box-shadow: var(--off) var(--off) 0 var(--b-hard); }
+  [data-theme="simplefolio"][data-skin] .sf-portrait { border-color: var(--b-line); }
+  [data-theme="simplefolio"][data-skin] .sf-lens { box-shadow: inset 0 0 0 5px var(--sf-ink), inset 0 0 0 9px var(--tag-bg); }
+  [data-theme="simplefolio"][data-skin] .sf-ask-src { color: var(--b-key, var(--sf-primary)); }
+  /* The initial on a window with no site sits on the theme's ink, like the bar: it takes the bar's accent */
+  [data-theme="simplefolio"][data-skin] :is(.sf-shot-initial, .sf-browser-offline span) { color: var(--sf-bar-acc); }
+  /* The years column is measured for the theme's text face (ch is a narrower unit there) */
+  [data-theme="simplefolio"][data-skin] .sf-lineup-row { grid-template-columns: calc(clamp(15px, 1.5vw, 23px) * 7.8) minmax(0, 1fr) minmax(0, 26ch); }
+  @media (max-width: 1100px) {
+    [data-theme="simplefolio"][data-skin] .sf-lineup-row { grid-template-columns: calc(clamp(15px, 1.5vw, 23px) * 7.8) minmax(0, 1fr) minmax(0, 20ch); }
+  }
+  @media (max-width: 900px) {
+    [data-theme="simplefolio"][data-skin] .sf-lineup-row { grid-template-columns: minmax(0, 1fr); }
+  }
+  @media (max-width: 600px) {
+    [data-theme="simplefolio"][data-skin] .sf-stat span { font-size: 13.5px; letter-spacing: 0; }
+  }
+  /* The cube: one strong colour on the hero, the bar's accent in the bar, the sheet's type on Contact */
+  [data-theme="simplefolio"][data-skin] .sf-brand.sf-brand--hero { --hq-h: var(--sf-hero-cube); --hq-q: var(--sf-hero-cube); --bgc: var(--sf-hero); }
+  [data-theme="simplefolio"][data-skin] .sf-brand.sf-brand--bar { --hq-h: var(--sf-bar-acc); --hq-q: var(--sf-bar-acc); --bgc: var(--sf-bar-bg); }
+  [data-theme="simplefolio"][data-skin] .sf-brand.sf-brand--contact { --hq-h: var(--b-ink); --hq-q: var(--b-ink); --bgc: var(--b-bg); }
+  [data-theme="simplefolio"][data-skin] .sf-brand svg path { stroke-width: 1.7px; }
+  /* skins.css styles .sf-thumbnail as the glass panel of an older layout (blur, glow, a sheen
+     that is not defined here). The windows, colour blocks and post cards keep the poster's
+     rule and hard shadow instead. */
+  [data-theme="simplefolio"][data-skin] .sf-sheet .sf-thumbnail:is(.sf-shot, .sf-cap, .sf-post, .sf-posts-fallback) {
+    border: var(--bw) solid var(--b-line); border-radius: var(--r-lg); box-shadow: var(--off) var(--off) 0 var(--b-hard); -webkit-backdrop-filter: none; backdrop-filter: none;
+  }
+  [data-theme="simplefolio"][data-skin] .sf-sheet .sf-thumbnail:is(.sf-cap, .sf-post, .sf-posts-fallback) { background: var(--b-bg); }
+  [data-theme="simplefolio"][data-skin] .sf-sheet .sf-thumbnail.sf-shot { background: var(--b-card); box-shadow: calc(var(--off) * 1.5) calc(var(--off) * 1.5) 0 var(--b-hard); }
+  [data-theme="simplefolio"][data-skin] .sf-sheet .sf-shot-link:hover .sf-thumbnail.sf-shot { box-shadow: calc(var(--off) * 2.2) calc(var(--off) * 2.2) 0 var(--b-hard); }
+  [data-theme="simplefolio"][data-skin] .sf-sheet .sf-thumbnail.sf-cap:hover { box-shadow: calc(var(--off) + 4px) calc(var(--off) + 4px) 0 var(--b-hard); }
+  /* Small corners (keys, chips, tags) follow the theme too */
+  [data-theme="simplefolio"][data-skin] :is(.sf-chip, .sf-cta, .sf-topbar, .sf-mode, .sf-skin, .sf-hero-enter, .sf-sl-engine, .sf-ask-send, .sf-ask-chip, .sf-ask-q, .sf-ask-offer button, .sf-shot-bar .sf-url, .sf-url-tag, .sf-shot-years, .sf-site-role, .sf-shot-stats > span, .sf-cert-logo, .sf-post-x, .sf-post-photos img, .sf-browser-step, .sf-browser-close, .sf-browser-url, .sf-browser-open, .sf-browser-label) { border-radius: var(--r-s); }
+  [data-theme="simplefolio"][data-skin] .sf-ask-info::after { border-radius: var(--r-s); }
+  [data-theme="simplefolio"][data-skin] :is(.sf-skins, .sf-browser) { border-radius: var(--r-lg); }
+  @media (max-width: 860px) {
+    [data-theme="simplefolio"][data-skin] .sf-browser { border-radius: 0; }
+  }
+  [data-theme="simplefolio"][data-skin] .sf-gh i { border-radius: min(var(--sf-radius, 0px), 3px); }
+
+  /* Giant titles: the script still fits each to its sheet, but a short word in a face with no
+     width axis would come out several times taller than a long one, so the size stops at
+     --t-max. skins.css numbers the titles of some themes for the older layout; those labels
+     are redrawn below where they suit a sheet, and off elsewhere. */
+  [data-theme="simplefolio"][data-skin] .sf-sheet .sf-section-title { font-size: min(calc(100cqw / var(--tw, 6)), var(--t-max)); line-height: var(--t-lh); }
+  [data-theme="simplefolio"][data-skin] .sf-sheet .sf-section-title::before { content: none; }
+  [data-theme="simplefolio"][data-skin] .sf-footer-name { font-family: var(--sf-head); font-size-adjust: cap-height var(--cap); line-height: var(--t-lh); }
+  /* The headline, the other display type and the numerals, scaled to the theme's face */
+  [data-theme="simplefolio"][data-skin] .sf-hero-title {
+    --sf-hl-size: calc(clamp(40px, min(10.6vw, 17.6vh), 210px) * var(--hl)); --sf-hl-lh: var(--hl-lh); --sf-hl-lines: var(--hl-lines);
+  }
+  [data-theme="simplefolio"][data-skin] :is(.sf-big, .sf-skins-label, .sf-browser-title) {
+    font-family: var(--sf-head); font-size-adjust: cap-height var(--cap); font-weight: var(--big-w); font-style: var(--big-style); letter-spacing: var(--big-ls); line-height: var(--big-lh);
+  }
+  [data-theme="simplefolio"][data-skin] .sf-feature-title { font-size: calc(clamp(44px, 6.5vw, 122px) * var(--big)); }
+  [data-theme="simplefolio"][data-skin] .sf-feature-title--long { font-size: calc(clamp(34px, 4.2vw, 74px) * var(--big)); }
+  [data-theme="simplefolio"][data-skin] .sf-lineup-name { font-size: calc(clamp(30px, 4.7vw, 76px) * var(--big)); }
+  [data-theme="simplefolio"][data-skin] .sf-job-name { font-size: calc(clamp(46px, 9.4vw, 158px) * var(--big)); }
+  [data-theme="simplefolio"][data-skin] .sf-career-heading { font-size: calc(clamp(44px, 8.6vw, 142px) * var(--big)); }
+  [data-theme="simplefolio"][data-skin] .sf-career-entry h4 { font-size: calc(clamp(30px, 3.5vw, 56px) * var(--big)); }
+  [data-theme="simplefolio"][data-skin] .sf-cap-title { font-size: calc(clamp(32px, 3.5vw, 58px) * var(--big)); }
+  [data-theme="simplefolio"][data-skin] .sf-honor-title { font-size: calc(clamp(38px, 5.2vw, 88px) * var(--big)); }
+  [data-theme="simplefolio"][data-skin] .sf-posts-text { font-size: calc(clamp(40px, 5.8vw, 100px) * var(--big)); }
+  [data-theme="simplefolio"][data-skin] .sf-contact-lede { font-size: calc(clamp(44px, 7.4vw, 126px) * var(--big)); }
+  [data-theme="simplefolio"][data-skin] .sf-shot-name { font-size: calc(clamp(34px, 5vw, 80px) * var(--big)); }
+  [data-theme="simplefolio"][data-skin] .sf-browser-title { font-size: calc(clamp(40px, 4vw, 62px) * var(--big)); }
+  [data-theme="simplefolio"][data-skin] .sf-stat b { font-size: calc(clamp(76px, 13vw, 210px) * var(--num)); }
+  [data-theme="simplefolio"][data-skin] .sf-cert-year { font-size: calc(clamp(44px, 4.8vw, 76px) * var(--num)); }
+  [data-theme="simplefolio"][data-skin] .sf-cert-count b { font-size: calc(clamp(120px, 14vw, 230px) * var(--num)); }
+  [data-theme="simplefolio"][data-skin] .sf-gh-total b { font-size: calc(clamp(64px, 9.4vw, 156px) * var(--num)); }
+  @media (max-width: 600px) {
+    [data-theme="simplefolio"][data-skin] .sf-stat b { font-size: calc(clamp(64px, 22vw, 110px) * var(--num)); }
+  }
+  @media (max-aspect-ratio: 4 / 5) {
+    [data-theme="simplefolio"][data-skin] .sf-hero-title { --sf-hl-size: calc(clamp(34px, min(13.4vw, 7.4vh), 120px) * var(--hl-m)); --sf-hl-lines: var(--hl-lines-m); }
+  }
+
+  /* Theme inks: start (one block per theme; dark first, then light) */
+  /* Neon void: tube red, amber, ember and oxblood, lit against the void */
+  [data-theme="simplefolio"][data-skin="neon"] {
+    --sf-hero: #060606; --sf-hero-ink: #FFF1EE; --sf-hero-cube: #FF2E44; --sf-bar-acc: #B00016; --tag-bg: #F7B500; --tag-ink: #0A0506;
+    --p-blue: #FF2E44; --o-blue: #0A0506; --a-blue: #FFF1EE;
+    --p-yellow: #F7B500; --o-yellow: #0A0506; --a-yellow: #8E0A1E; --h-yellow: #0A0506;
+    --p-red: #2B070C; --o-red: #FFF1EE; --a-red: #F7B500; --d-red: #6B4D50;
+    --p-green: #8E0A1E; --o-green: #FFF1EE; --a-green: #F7B500;
+    --p-magenta: #FF6B1A; --o-magenta: #0A0506; --a-magenta: #FFF1EE; --h-magenta: #0A0506;
+    --p-teal: #2B070C; --o-teal: #FFF1EE; --a-teal: #FF2E44; --d-teal: #6B4D50;
+    --p-orange: #F7B500; --o-orange: #0A0506; --a-orange: #8E0A1E; --h-orange: #0A0506;
+  }
+  [data-theme="simplefolio"][data-skin="neon"][data-mode="light"] {
+    --sf-hero: #D40A24; --sf-hero-ink: #FFFFFF; --sf-hero-cube: #FFF1EE; --sf-hero-shade: #940719; --sf-bar-acc: #F7B500; --tag-bg: #F7B500; --tag-ink: #1A0D0C;
+    --p-blue: #1A0D0C; --o-blue: #FFF1EE; --a-blue: #F7B500; --d-blue: #5F5150; --h-blue: #FFF1EE;
+    --p-yellow: #F7B500; --o-yellow: #1A0D0C; --a-yellow: #B00016;
+    --p-red: #B00016; --o-red: #FFFFFF; --a-red: #FFC93D; --h-red: #FFFFFF;
+    --p-green: #FF6B1A; --o-green: #1A0D0C; --a-green: #FFF1EE;
+    --p-magenta: #1A0D0C; --o-magenta: #FFF1EE; --a-magenta: #FF3B4E; --d-magenta: #5F5150; --h-magenta: #FF3B4E;
+    --p-teal: #D40A24; --o-teal: #FFFFFF; --a-teal: #1A0D0C;
+    --p-orange: #F7B500; --o-orange: #1A0D0C; --a-orange: #B00016;
+  }
+  /* Palette pop: the mark's palettes as poster inks, led by hot magenta and cobalt */
+  [data-theme="simplefolio"][data-skin="pop"] {
+    --sf-hero: #C20578; --sf-hero-ink: #FFFFFF; --sf-hero-cube: #0E0E10; --sf-hero-shade: #880454; --sf-bar-acc: #A60468; --tag-bg: #FFDE00; --tag-ink: #0E0E10;
+    --p-blue: #1750A8; --o-blue: #FFFFFF; --a-blue: #FFDE00; --h-blue: #FFFFFF;
+    --p-yellow: #B8360E; --o-yellow: #FFFFFF; --a-yellow: #FFDE00; --h-yellow: #FFFFFF;
+    --p-red: #F2B400; --o-red: #0E0E10; --a-red: #8A0357; --h-red: #0E0E10;
+    --p-green: #1C734D; --o-green: #FFFFFF; --a-green: #FFDE00; --h-green: #FFFFFF;
+    --p-magenta: #B8056F; --o-magenta: #FFFFFF; --a-magenta: #FFDE00; --h-magenta: #FFFFFF;
+    --p-teal: #8C5A4C; --o-teal: #FFFFFF; --a-teal: #FFDE00; --h-teal: #FFFFFF;
+    --p-orange: #B00015; --o-orange: #FFFFFF; --a-orange: #FFDE00; --h-orange: #FFFFFF;
+  }
+  [data-theme="simplefolio"][data-skin="pop"][data-mode="light"] {
+    --sf-hero: #FF3DAE; --sf-hero-ink: #121211; --sf-hero-cube: #121211; --sf-hero-shade: #B32B7A; --sf-bar-acc: #FF3DAE; --tag-bg: #FFDE00; --tag-ink: #121211;
+    --p-blue: #1B64C0; --o-blue: #FFFFFF; --a-blue: #FFDE00; --h-blue: #FFFFFF;
+    --p-yellow: #F04E23; --o-yellow: #121211; --a-yellow: #FFFFFF;
+    --p-red: #FFD21A; --o-red: #121211; --a-red: #A60468;
+    --p-green: #329A6D; --o-green: #121211; --a-green: #FFFFFF;
+    --p-magenta: #BF0578; --o-magenta: #FFFFFF; --a-magenta: #FFDE00; --h-magenta: #FFFFFF;
+    --p-teal: #C48A7C; --o-teal: #121211; --a-teal: #FFFFFF;
+    --p-orange: #D10019; --o-orange: #FFFFFF; --a-orange: #FFDE00; --h-orange: #FFFFFF;
+  }
+  /* Blueprint: cyanotype blues, vellum, yellow trace and a redline */
+  [data-theme="simplefolio"][data-skin="blueprint"] {
+    --sf-hero: #0E3A6B; --sf-hero-ink: #F2F8FF; --sf-hero-cube: #F2F8FF; --sf-bar-acc: #1554A0; --tag-bg: #FFD36B; --tag-ink: #0B2545;
+    --p-blue: #DCEBFF; --o-blue: #0B2545; --a-blue: #1554A0; --h-blue: #0B2545;
+    --p-yellow: #FFD36B; --o-yellow: #0B2545; --a-yellow: #B5470F; --h-yellow: #0B2545;
+    --p-red: #071F3D; --o-red: #F2F8FF; --a-red: #FFD36B; --d-red: #4E6077;
+    --p-green: #1E63B8; --o-green: #FFFFFF; --a-green: #FFD36B; --h-green: #FFFFFF;
+    --p-magenta: #B5470F; --o-magenta: #FFFFFF; --a-magenta: #FFD36B; --h-magenta: #FFFFFF;
+    --p-teal: #DCEBFF; --o-teal: #0B2545; --a-teal: #1554A0; --h-teal: #0B2545;
+    --p-orange: #071F3D; --o-orange: #F2F8FF; --a-orange: #FFD36B; --d-orange: #4E6077;
+  }
+  [data-theme="simplefolio"][data-skin="blueprint"][data-mode="light"] {
+    --sf-hero: #F7FAFE; --sf-hero-ink: #0B2545; --sf-hero-cube: #1554A0; --sf-hero-shade: #ADAFB2; --sf-bar-acc: #FFD36B; --tag-bg: #FFD36B; --tag-ink: #0B2545;
+    --p-blue: #0B2545; --o-blue: #F2F8FF; --a-blue: #FFD36B; --d-blue: #50647D; --h-blue: #F2F8FF;
+    --p-yellow: #FFD36B; --o-yellow: #0B2545; --a-yellow: #B5470F;
+    --p-red: #1554A0; --o-red: #FFFFFF; --a-red: #FFD36B; --h-red: #FFFFFF;
+    --p-green: #8DBDF0; --o-green: #0B2545; --a-green: #1554A0;
+    --p-magenta: #B5470F; --o-magenta: #FFFFFF; --a-magenta: #FFD36B; --h-magenta: #FFFFFF;
+    --p-teal: #0B2545; --o-teal: #F2F8FF; --a-teal: #FFD36B; --d-teal: #50647D; --h-teal: #F2F8FF;
+    --p-orange: #FFD36B; --o-orange: #0B2545; --a-orange: #B5470F;
+  }
+  /* Exploded view: workshop greys with the safety colours of a parts manual */
+  [data-theme="simplefolio"][data-skin="exploded"] {
+    --sf-hero: #131313; --sf-hero-ink: #EDEDED; --sf-hero-cube: #F7B500; --sf-bar-acc: #C8001A; --tag-bg: #F7B500; --tag-ink: #111110;
+    --p-blue: #F7B500; --o-blue: #111110; --a-blue: #C8001A; --h-blue: #111110;
+    --p-yellow: #D6D6D0; --o-yellow: #111110; --a-yellow: #C8001A; --h-yellow: #111110;
+    --p-red: #B80018; --o-red: #FFFFFF; --a-red: #FFD23A; --h-red: #FFFFFF;
+    --p-green: #4A4A47; --o-green: #FFFFFF; --a-green: #F7B500; --h-green: #FFFFFF;
+    --p-magenta: #E8590C; --o-magenta: #111110; --a-magenta: #FFFFFF; --h-magenta: #FFFFFF;
+    --p-teal: #4A4A47; --o-teal: #FFFFFF; --a-teal: #F7B500; --h-teal: #FFFFFF;
+    --p-orange: #B80018; --o-orange: #FFFFFF; --a-orange: #FFD23A; --h-orange: #FFFFFF;
+  }
+  [data-theme="simplefolio"][data-skin="exploded"][data-mode="light"] {
+    --sf-hero: #F26B1D; --sf-hero-ink: #111110; --sf-hero-cube: #111110; --sf-hero-shade: #A94B14; --sf-bar-acc: #F7B500; --tag-bg: #F7B500; --tag-ink: #111110;
+    --p-blue: #1B1B1B; --o-blue: #EDEDED; --a-blue: #F7B500; --d-blue: #5A5A5A; --h-blue: #EDEDED;
+    --p-yellow: #F7B500; --o-yellow: #111110; --a-yellow: #C8001A;
+    --p-red: #C8001A; --o-red: #FFFFFF; --a-red: #FFE066; --h-red: #FFFFFF;
+    --p-green: #B9B9B3; --o-green: #111110; --a-green: #C8001A;
+    --p-magenta: #F26B1D; --o-magenta: #111110; --a-magenta: #FFFFFF;
+    --p-teal: #1B1B1B; --o-teal: #EDEDED; --a-teal: #F7B500; --d-teal: #5A5A5A; --h-teal: #EDEDED;
+    --p-orange: #F7B500; --o-orange: #111110; --a-orange: #C8001A;
+  }
+  /* ASCII terminal: one phosphor, five strengths */
+  [data-theme="simplefolio"][data-skin="ascii"] {
+    --sf-hero: #030703; --sf-hero-ink: #39FF5A; --sf-hero-cube: #39FF5A; --sf-bar-acc: #0E6B22; --tag-bg: #39FF5A; --tag-ink: #021A06;
+    --p-blue: #39FF5A; --o-blue: #021A06; --a-blue: #021A06; --h-blue: #0B5A1C;
+    --p-yellow: #D6FFD6; --o-yellow: #052B0C; --a-yellow: #0E6B22; --h-yellow: #0E6B22;
+    --p-red: #0E4A1A; --o-red: #D6FFD6; --a-red: #39FF5A; --d-red: #4A8052;
+    --p-green: #27A844; --o-green: #021A06; --a-green: #D6FFD6; --h-green: #021A06;
+    --p-magenta: #39FF5A; --o-magenta: #021A06; --a-magenta: #021A06; --h-magenta: #0B5A1C;
+    --p-teal: #0E4A1A; --o-teal: #D6FFD6; --a-teal: #39FF5A; --d-teal: #4A8052;
+    --p-orange: #27A844; --o-orange: #021A06; --a-orange: #D6FFD6; --h-orange: #021A06;
+  }
+  [data-theme="simplefolio"][data-skin="ascii"][data-mode="light"] {
+    --sf-hero: #F3F1E7; --sf-hero-ink: #0D2A12; --sf-hero-cube: #1D6B2B; --sf-hero-shade: #AAA9A2; --sf-bar-acc: #7DDB8A; --tag-bg: #1D6B2B; --tag-ink: #F3F1E7;
+    --p-blue: #0D2A12; --o-blue: #E6F5DF; --a-blue: #7DDB8A; --d-blue: #4E674F; --h-blue: #E6F5DF;
+    --p-yellow: #BFE3B4; --o-yellow: #0D2A12; --a-yellow: #1D6B2B;
+    --p-red: #1D6B2B; --o-red: #F3F1E7; --a-red: #C9F5C0; --h-red: #F3F1E7;
+    --p-green: #7DDB8A; --o-green: #0D2A12; --a-green: #0D2A12;
+    --p-magenta: #0D2A12; --o-magenta: #E6F5DF; --a-magenta: #7DDB8A; --d-magenta: #4E674F; --h-magenta: #E6F5DF;
+    --p-teal: #7DDB8A; --o-teal: #0D2A12; --a-teal: #0D2A12;
+    --p-orange: #1D6B2B; --o-orange: #F3F1E7; --a-orange: #C9F5C0; --h-orange: #F3F1E7;
+  }
+  /* Halftone print: red, yellow and black plates, and the orange and pink they overprint */
+  [data-theme="simplefolio"][data-skin="halftone"] {
+    --sf-hero: #D10E26; --sf-hero-ink: #FFFFFF; --sf-hero-cube: #0B0B0B; --sf-hero-shade: #920A1B; --sf-bar-acc: #D6001C; --tag-bg: #FFC21A; --tag-ink: #0B0B0B;
+    --p-blue: #FFC21A; --o-blue: #0B0B0B; --a-blue: #B0001A; --h-blue: #0B0B0B;
+    --p-yellow: #D10E26; --o-yellow: #FFFFFF; --a-yellow: #FFC21A;
+    --p-red: #0B0B0B; --o-red: #FFFFFF; --a-red: #FFC21A; --d-red: #545454;
+    --p-green: #F2701D; --o-green: #0B0B0B; --a-green: #FFFFFF; --h-green: #0B0B0B;
+    --p-magenta: #FFC21A; --o-magenta: #0B0B0B; --a-magenta: #B0001A; --h-magenta: #0B0B0B;
+    --p-teal: #2A2A2A; --o-teal: #FFFFFF; --a-teal: #FFC21A; --d-teal: #6A6A6A;
+    --p-orange: #D10E26; --o-orange: #FFFFFF; --a-orange: #FFC21A;
+  }
+  [data-theme="simplefolio"][data-skin="halftone"][data-mode="light"] {
+    --sf-hero: #FFC21A; --sf-hero-ink: #111111; --sf-hero-cube: #D6001C; --sf-hero-shade: #B38812; --sf-bar-acc: #FFC21A; --tag-bg: #FFC21A; --tag-ink: #111111;
+    --p-blue: #CC001B; --o-blue: #FFFFFF; --a-blue: #FFC21A; --h-blue: #FFFFFF;
+    --p-yellow: #111111; --o-yellow: #FFFFFF; --a-yellow: #FFC21A; --d-yellow: #585858; --h-yellow: #FFFFFF;
+    --p-red: #FFC21A; --o-red: #111111; --a-red: #A30018;
+    --p-green: #F6A6AE; --o-green: #111111; --a-green: #A30018;
+    --p-magenta: #F2701D; --o-magenta: #111111; --a-magenta: #FFFFFF;
+    --p-teal: #CC001B; --o-teal: #FFFFFF; --a-teal: #FFC21A; --h-teal: #FFFFFF;
+    --p-orange: #FFC21A; --o-orange: #111111; --a-orange: #A30018;
+  }
+  [data-theme="simplefolio"][data-skin="halftone"] .sf-cap-grid > :is(:nth-child(1)) { --b-bg: var(--p-yellow); --b-ink: var(--o-yellow); --b-acc: var(--a-yellow); }
+  [data-theme="simplefolio"][data-skin="halftone"] .sf-cap-grid > :is(:nth-child(2)) { --b-bg: var(--p-blue); --b-ink: var(--o-blue); --b-acc: var(--a-blue); }
+  [data-theme="simplefolio"][data-skin="halftone"] .sf-cap-grid > :is(:nth-child(3), :nth-child(6)) { --b-bg: var(--p-green); --b-ink: var(--o-green); --b-acc: var(--a-green); }
+  [data-theme="simplefolio"][data-skin="halftone"] .sf-cap-grid > :is(:nth-child(4)) { --b-bg: var(--p-orange); --b-ink: var(--o-orange); --b-acc: var(--a-orange); }
+  [data-theme="simplefolio"][data-skin="halftone"] .sf-cap-grid > :is(:nth-child(5)) { --b-bg: var(--p-magenta); --b-ink: var(--o-magenta); --b-acc: var(--a-magenta); }
+  /* Swiss poster: red, black and white, nothing else */
+  [data-theme="simplefolio"][data-skin="swiss"] {
+    --sf-hero: #E3001B; --sf-hero-ink: #FFFFFF; --sf-hero-cube: #FFFFFF; --sf-hero-shade: #9F0013; --sf-bar-acc: #111111; --tag-bg: #FFFFFF; --tag-ink: #111111; --b-key: #FF3347; --soft: 100%;
+    --p-blue: #111111; --o-blue: #FFFFFF; --a-blue: #FF3347; --d-blue: #585858;
+    --p-yellow: #FFFFFF; --o-yellow: #111111; --a-yellow: #E3001B; --h-yellow: #E3001B;
+    --p-red: #E3001B; --o-red: #FFFFFF; --a-red: #FFFFFF;
+    --p-green: #111111; --o-green: #FFFFFF; --a-green: #FF3347; --d-green: #585858;
+    --p-magenta: #FFFFFF; --o-magenta: #111111; --a-magenta: #E3001B; --h-magenta: #E3001B;
+    --p-teal: #111111; --o-teal: #FFFFFF; --a-teal: #FF3347; --d-teal: #585858;
+    --p-orange: #E3001B; --o-orange: #FFFFFF; --a-orange: #111111;
+  }
+  [data-theme="simplefolio"][data-skin="swiss"][data-mode="light"] {
+    --sf-hero: #F4F2ED; --sf-hero-ink: #0D0D0D; --sf-hero-cube: #E3001B; --sf-hero-shade: #ABA9A6; --sf-bar-acc: #FF3347; --tag-bg: #E3001B; --tag-ink: #FFFFFF; --soft: 100%;
+    --p-blue: #E3001B; --o-blue: #FFFFFF; --a-blue: #0D0D0D;
+    --p-yellow: #0D0D0D; --o-yellow: #FFFFFF; --a-yellow: #FF3347; --d-yellow: #565656; --h-yellow: #FF3347;
+    --p-red: #FFFFFF; --o-red: #0D0D0D; --a-red: #E3001B;
+    --p-green: #E3001B; --o-green: #FFFFFF; --a-green: #0D0D0D;
+    --p-magenta: #0D0D0D; --o-magenta: #FFFFFF; --a-magenta: #FF3347; --d-magenta: #565656; --h-magenta: #FF3347;
+    --p-teal: #E3001B; --o-teal: #FFFFFF; --a-teal: #0D0D0D;
+    --p-orange: #0D0D0D; --o-orange: #FFFFFF; --a-orange: #FF3347; --d-orange: #565656; --h-orange: #FF3347;
+  }
+  [data-theme="simplefolio"][data-skin="swiss"] .sf-stats > :is(:nth-child(1), :nth-child(3)) { --b-bg: var(--p-yellow); --b-ink: var(--o-yellow); --b-acc: var(--a-yellow); }
+  [data-theme="simplefolio"][data-skin="swiss"] .sf-stats > :is(:nth-child(2), :nth-child(4)) { --b-bg: var(--p-red); --b-ink: var(--o-red); --b-acc: var(--a-red); }
+  [data-theme="simplefolio"][data-skin="swiss"] .sf-cap-grid > :is(:nth-child(1), :nth-child(3), :nth-child(5)) { --b-bg: var(--p-blue); --b-ink: var(--o-blue); --b-acc: var(--a-blue); }
+  [data-theme="simplefolio"][data-skin="swiss"] .sf-cap-grid > :is(:nth-child(2), :nth-child(4), :nth-child(6)) { --b-bg: var(--p-yellow); --b-ink: var(--o-yellow); --b-acc: var(--a-yellow); }
+  /* Moiré rings: the two ring colours, the orange where they cross, and black */
+  [data-theme="simplefolio"][data-skin="moire"] {
+    --sf-hero: #070707; --sf-hero-ink: #FFF6EE; --sf-hero-cube: #F7B500; --sf-bar-acc: #B00016; --tag-bg: #F7B500; --tag-ink: #0B0705;
+    --p-blue: #F7B500; --o-blue: #0B0705; --a-blue: #B00016; --h-blue: #0B0705;
+    --p-yellow: #CC0019; --o-yellow: #FFFFFF; --a-yellow: #F7B500; --h-yellow: #FFFFFF;
+    --p-red: #070707; --o-red: #FFF6EE; --a-red: #F7B500; --d-red: #514F4C;
+    --p-green: #F26A1B; --o-green: #0B0705; --a-green: #FFF6EE; --h-green: #0B0705;
+    --p-magenta: #CC0019; --o-magenta: #FFFFFF; --a-magenta: #F7B500; --h-magenta: #FFFFFF;
+    --p-teal: #F7B500; --o-teal: #0B0705; --a-teal: #B00016; --h-teal: #0B0705;
+    --p-orange: #CC0019; --o-orange: #FFFFFF; --a-orange: #F7B500; --h-orange: #FFFFFF;
+  }
+  [data-theme="simplefolio"][data-skin="moire"][data-mode="light"] {
+    --sf-hero: #CC0019; --sf-hero-ink: #FFFFFF; --sf-hero-cube: #F7B500; --sf-hero-shade: #8F0012; --sf-bar-acc: #F7B500; --tag-bg: #F7B500; --tag-ink: #160F0B;
+    --p-blue: #160F0B; --o-blue: #FFF6EE; --a-blue: #F7B500; --d-blue: #5C544F; --h-blue: #FFF6EE;
+    --p-yellow: #F7B500; --o-yellow: #160F0B; --a-yellow: #B00016;
+    --p-red: #FAF7F2; --o-red: #160F0B; --a-red: #B00016;
+    --p-green: #F26A1B; --o-green: #160F0B; --a-green: #FFFFFF;
+    --p-magenta: #160F0B; --o-magenta: #FFF6EE; --a-magenta: #F7B500; --d-magenta: #5C544F; --h-magenta: #FFF6EE;
+    --p-teal: #CC0019; --o-teal: #FFFFFF; --a-teal: #F7B500; --h-teal: #FFFFFF;
+    --p-orange: #F7B500; --o-orange: #160F0B; --a-orange: #B00016;
+  }
+  [data-theme="simplefolio"][data-skin="moire"] .sf-cap-grid > :is(:nth-child(1), :nth-child(5)) { --b-bg: var(--p-yellow); --b-ink: var(--o-yellow); --b-acc: var(--a-yellow); }
+  [data-theme="simplefolio"][data-skin="moire"] .sf-cap-grid > :is(:nth-child(2), :nth-child(4)) { --b-bg: var(--p-blue); --b-ink: var(--o-blue); --b-acc: var(--a-blue); }
+  [data-theme="simplefolio"][data-skin="moire"] .sf-cap-grid > :is(:nth-child(3), :nth-child(6)) { --b-bg: var(--p-green); --b-ink: var(--o-green); --b-acc: var(--a-green); }
+  /* Boot screen: the four colours of the console's logo on black, or on the grey of its case */
+  [data-theme="simplefolio"][data-skin="boot"] {
+    --sf-hero: #000000; --sf-hero-ink: #F2F2F2; --sf-hero-cube: #E3001B; --sf-bar-acc: #B3001A; --tag-bg: #2FC7BC; --tag-ink: #000000;
+    --p-blue: #C9C9CE; --o-blue: #0E0E12; --a-blue: #B3001A; --h-blue: #0E0E12;
+    --p-yellow: #E8AA00; --o-yellow: #0E0E12; --a-yellow: #B3001A; --h-yellow: #0E0E12;
+    --p-red: #B00015; --o-red: #FFFFFF; --a-red: #FFD23A; --h-red: #FFFFFF;
+    --p-green: #00756D; --o-green: #FFFFFF; --a-green: #FFD23A; --h-green: #FFFFFF;
+    --p-magenta: #1F45B0; --o-magenta: #FFFFFF; --a-magenta: #FFD23A; --h-magenta: #FFFFFF;
+    --p-teal: #B00015; --o-teal: #FFFFFF; --a-teal: #FFD23A; --h-teal: #FFFFFF;
+    --p-orange: #00756D; --o-orange: #FFFFFF; --a-orange: #FFD23A; --h-orange: #FFFFFF;
+  }
+  [data-theme="simplefolio"][data-skin="boot"][data-mode="light"] {
+    --sf-hero: #CFCFD3; --sf-hero-ink: #0E0E12; --sf-hero-cube: #C8001A; --sf-hero-shade: #919194; --sf-bar-acc: #FF4757; --tag-bg: #F7B500; --tag-ink: #0E0E12;
+    --p-blue: #0E0E12; --o-blue: #F2F2F2; --a-blue: #FF4757; --d-blue: #525255; --h-blue: #F2F2F2;
+    --p-yellow: #F7B500; --o-yellow: #0E0E12; --a-yellow: #B3001A;
+    --p-red: #C8001A; --o-red: #FFFFFF; --a-red: #FFE066; --h-red: #FFFFFF;
+    --p-green: #00A99D; --o-green: #0E0E12; --a-green: #FFFFFF;
+    --p-magenta: #2A5BD7; --o-magenta: #FFFFFF; --a-magenta: #FFE066; --h-magenta: #FFFFFF;
+    --p-teal: #0E0E12; --o-teal: #F2F2F2; --a-teal: #FF4757; --d-teal: #525255; --h-teal: #F2F2F2;
+    --p-orange: #00A99D; --o-orange: #0E0E12; --a-orange: #FFFFFF;
+  }
+  /* Aurora mesh: the mesh's blobs, each set flat */
+  [data-theme="simplefolio"][data-skin="aurora"] {
+    --sf-hero: #07070C; --sf-hero-ink: #F6F6FB; --sf-hero-cube: #F6F6FB; --sf-bar-acc: #1F5FBF; --tag-bg: #FF5FA2; --tag-ink: #07070C;
+    --p-blue: #6BB0FF; --o-blue: #07070C; --a-blue: #C2185B; --h-blue: #07070C;
+    --p-yellow: #FF5FA2; --o-yellow: #07070C; --a-yellow: #FFFFFF; --h-yellow: #07070C;
+    --p-red: #14142A; --o-red: #F6F6FB; --a-red: #FF5FA2; --d-red: #585869;
+    --p-green: #36B37E; --o-green: #07070C; --a-green: #FFFFFF; --h-green: #07070C;
+    --p-magenta: #F7B500; --o-magenta: #07070C; --a-magenta: #C2185B; --h-magenta: #C2185B;
+    --p-teal: #1F5FBF; --o-teal: #FFFFFF; --a-teal: #FFD76B; --h-teal: #FFFFFF;
+    --p-orange: #FF5FA2; --o-orange: #07070C; --a-orange: #FFFFFF; --h-orange: #07070C;
+  }
+  [data-theme="simplefolio"][data-skin="aurora"][data-mode="light"] {
+    --sf-hero: #F7F7FB; --sf-hero-ink: #14141C; --sf-hero-cube: #14141C; --sf-hero-shade: #ADADB0; --sf-bar-acc: #6BB0FF; --tag-bg: #C2185B; --tag-ink: #FFFFFF;
+    --p-blue: #1F5FBF; --o-blue: #FFFFFF; --a-blue: #FFD76B; --h-blue: #FFFFFF;
+    --p-yellow: #F7B500; --o-yellow: #14141C; --a-yellow: #C2185B;
+    --p-red: #C2185B; --o-red: #FFFFFF; --a-red: #FFE9A8; --h-red: #FFFFFF;
+    --p-green: #36B37E; --o-green: #14141C; --a-green: #FFFFFF;
+    --p-magenta: #FF5FA2; --o-magenta: #14141C; --a-magenta: #FFFFFF;
+    --p-teal: #6BB0FF; --o-teal: #14141C; --a-teal: #C2185B;
+    --p-orange: #F7B500; --o-orange: #14141C; --a-orange: #C2185B;
+  }
+  /* Holo card: the foil's five pastels and the plum under them */
+  [data-theme="simplefolio"][data-skin="holo"] {
+    --sf-hero: #07060C; --sf-hero-ink: #F7F4FF; --sf-hero-cube: #FF9AD5; --sf-bar-acc: #9B1F78; --tag-bg: #9AD5FF; --tag-ink: #15111F;
+    --p-blue: #C7A3FF; --o-blue: #15111F; --a-blue: #9B1F78; --h-blue: #15111F;
+    --p-yellow: #FFE59A; --o-yellow: #15111F; --a-yellow: #9B1F78; --h-yellow: #15111F;
+    --p-red: #1B1530; --o-red: #F7F4FF; --a-red: #FF9AD5; --d-red: #5D586E;
+    --p-green: #B6FFB0; --o-green: #15111F; --a-green: #0A6FA8; --h-green: #0A6FA8;
+    --p-magenta: #FF9AD5; --o-magenta: #15111F; --a-magenta: #FFFFFF; --h-magenta: #15111F;
+    --p-teal: #9AD5FF; --o-teal: #15111F; --a-teal: #9B1F78; --h-teal: #15111F;
+    --p-orange: #FFE59A; --o-orange: #15111F; --a-orange: #9B1F78; --h-orange: #15111F;
+  }
+  [data-theme="simplefolio"][data-skin="holo"][data-mode="light"] {
+    --sf-hero: #F6F3FA; --sf-hero-ink: #15111F; --sf-hero-cube: #9B1F78; --sf-hero-shade: #ACAAAF; --sf-bar-acc: #FF9AD5; --tag-bg: #9B1F78; --tag-ink: #FFFFFF;
+    --p-blue: #9B1F78; --o-blue: #FFFFFF; --a-blue: #FFE59A; --h-blue: #FFFFFF;
+    --p-yellow: #FFE59A; --o-yellow: #15111F; --a-yellow: #9B1F78;
+    --p-red: #C7A3FF; --o-red: #15111F; --a-red: #6B1257;
+    --p-green: #B6FFB0; --o-green: #15111F; --a-green: #0A6FA8;
+    --p-magenta: #FF9AD5; --o-magenta: #15111F; --a-magenta: #FFFFFF;
+    --p-teal: #9AD5FF; --o-teal: #15111F; --a-teal: #9B1F78;
+    --p-orange: #15111F; --o-orange: #F7F4FF; --a-orange: #FF9AD5; --d-orange: #595562; --h-orange: #F7F4FF;
+  }
+  /* Theme inks: end */
+
+  /* ---------------------------------------------------------------- Per theme: type and devices */
+  /* --hl and --big are set from the width of each display face against Archivo at its narrowest
+     (measured in the browser): a wider face sets smaller and, in the headline, on more lines,
+     so the headline box stays about as tall as Default's. */
+
+  /* Neon void. Orbitron is wide and square. On the dark sheets the giant titles are tubes: an
+     outline that glows (the one place this layout lets light spill; cards keep hard shadows). */
+  [data-theme="simplefolio"][data-skin="neon"] { --hl: 0.76; --hl-lines: 5; --hl-lh: 0.94; --hl-m: 0.74; --hl-lines-m: 6; --big: 0.6; --num: 0.6; --big-w: 800; --big-lh: 0.98; --t-lh: 0.84; --sf-hero-ts: 0 0 0.22em color-mix(in srgb, var(--sf-primary) 60%, transparent); }
+  [data-theme="simplefolio"][data-skin="neon"][data-mode="light"] { --sf-hero-ts: none; }
+  [data-theme="simplefolio"][data-skin="neon"] .sf-sheet .sf-section-title { text-shadow: none; }
+  [data-theme="simplefolio"][data-skin="neon"]:not([data-mode="light"]) :is(.sf-c-paper, .sf-c-red, .sf-c-teal) .sf-section-title {
+    color: transparent; -webkit-text-stroke: clamp(2px, 0.02em, 5px) var(--sf-primary); text-shadow: 0 0 0.1em color-mix(in srgb, var(--sf-primary) 75%, transparent);
+  }
+  [data-theme="simplefolio"][data-skin="neon"]:not([data-mode="light"]) .sf-brand--hero { filter: drop-shadow(0 0 20px color-mix(in srgb, var(--sf-primary) 60%, transparent)); }
+  /* Light mode puts the floor grid on a red ground, so it is drawn in the dark ink */
+  [data-theme="simplefolio"][data-skin="neon"][data-mode="light"] .sf-ambient { background: none; }
+  [data-theme="simplefolio"][data-skin="neon"][data-mode="light"] .sf-ambient::before {
+    background-image: linear-gradient(rgba(26, 13, 12, 0.34) 1.5px, transparent 1.5px), linear-gradient(90deg, rgba(26, 13, 12, 0.34) 1.5px, transparent 1.5px);
+  }
+
+  /* Palette pop. Archivo Black is wide. The wallpaper's grid of eight tiles is printed on the
+     hero ground as lighter and darker tints of it. */
+  [data-theme="simplefolio"][data-skin="pop"] { --hl: 0.77; --hl-lines: 5; --hl-lh: 0.9; --hl-m: 0.74; --hl-lines-m: 6; --big: 0.6; --num: 0.62; --big-w: 400; --big-ls: -0.02em; --big-lh: 0.96; }
+  [data-theme="simplefolio"][data-skin="pop"] div.sf-ambient::before { opacity: 1; background: linear-gradient(90deg, transparent 0 25%, rgba(0, 0, 0, 0.12) 25% 50%, rgba(255, 255, 255, 0.13) 50% 75%, rgba(0, 0, 0, 0.2) 75%); }
+  [data-theme="simplefolio"][data-skin="pop"] div.sf-ambient::after { opacity: 1; background: linear-gradient(90deg, rgba(255, 255, 255, 0.13) 0 25%, rgba(0, 0, 0, 0.2) 25% 50%, transparent 50% 75%, rgba(0, 0, 0, 0.12) 75%); }
+
+  /* Blueprint. Hand lettering with thin strokes, so rules are thinner too. Every sheet is
+     drafting paper (the grid in that sheet's own ink) and carries its drawing number. */
+  [data-theme="simplefolio"][data-skin="blueprint"] { --hl: 0.8; --hl-lines: 4; --hl-lh: 0.94; --hl-m: 0.78; --hl-lines-m: 6; --big: 0.66; --num: 0.8; --big-w: 400; --big-ls: 0.01em; --big-lh: 1; --bw: 2px; --t-lh: 0.86; }
+  [data-theme="simplefolio"][data-skin="blueprint"] .sf-sheet:not(.sf-hero) {
+    --g1: color-mix(in srgb, var(--b-ink) 7%, transparent); --g2: color-mix(in srgb, var(--b-ink) 15%, transparent);
+    background-image: linear-gradient(var(--g1) 1px, transparent 1px), linear-gradient(90deg, var(--g1) 1px, transparent 1px), linear-gradient(var(--g2) 1px, transparent 1px), linear-gradient(90deg, var(--g2) 1px, transparent 1px);
+    background-size: 22px 22px, 22px 22px, 110px 110px, 110px 110px;
+  }
+  /* Sheet labels above the giant title: a drawing number, a part number, a shell prompt */
+  [data-theme="simplefolio"]:is([data-skin="blueprint"], [data-skin="exploded"], [data-skin="ascii"]) .sf-sheet .sf-section-title::before {
+    display: block; margin: 0 0 0.9em 0.25em; font: 700 clamp(12px, 1.05vw, 16px) / 1 var(--sf-mono); font-size-adjust: none; letter-spacing: 0.12em; text-transform: none; text-shadow: none; color: var(--b-ink);
+  }
+  [data-theme="simplefolio"][data-skin="blueprint"] .sf-sheet .sf-section-title::before { content: "DWG " var(--sec) " / 10"; }
+  [data-theme="simplefolio"][data-skin="exploded"] .sf-sheet .sf-section-title::before { content: "PART " var(--sec); }
+  /* Numbered by hand: each sheet is its own container, and a container scopes CSS counters */
+  [data-theme="simplefolio"][data-skin] #sf-about { --sec: "01"; }
+  [data-theme="simplefolio"][data-skin] #sf-products { --sec: "02"; }
+  [data-theme="simplefolio"][data-skin] #sf-experience { --sec: "03"; }
+  [data-theme="simplefolio"][data-skin] #sf-open-source { --sec: "04"; }
+  [data-theme="simplefolio"][data-skin] #sf-skills { --sec: "05"; }
+  [data-theme="simplefolio"][data-skin] #sf-certifications { --sec: "06"; }
+  [data-theme="simplefolio"][data-skin] #sf-education { --sec: "07"; }
+  [data-theme="simplefolio"][data-skin] #sf-honors { --sec: "08"; }
+  [data-theme="simplefolio"][data-skin] #sf-posts { --sec: "09"; }
+  [data-theme="simplefolio"][data-skin] #sf-contact { --sec: "10"; }
+
+  /* Exploded view. Cards do not throw a solid shadow: each leaves a dashed outline where it
+     was pulled from, down and to the right, like a part in an assembly drawing. */
+  [data-theme="simplefolio"][data-skin="exploded"] { --hl: 0.85; --hl-lh: 0.92; --hl-m: 0.85; --big: 0.82; --num: 0.72; --big-w: 700; --big-ls: -0.02em; --big-lh: 0.96; }
+  [data-theme="simplefolio"][data-skin="exploded"] :is(.sf-card, .sf-stat, .sf-cap, .sf-shot-link, .sf-cert-count) { position: relative; }
+  [data-theme="simplefolio"][data-skin="exploded"] .sf-sheet :is(.sf-card, .sf-stat, .sf-thumbnail.sf-cap, .sf-thumbnail.sf-shot, .sf-cert-count),
+  [data-theme="simplefolio"][data-skin="exploded"] .sf-sheet .sf-shot-link:hover .sf-thumbnail.sf-shot,
+  [data-theme="simplefolio"][data-skin="exploded"] .sf-sheet .sf-thumbnail.sf-cap:hover { box-shadow: none; }
+  [data-theme="simplefolio"][data-skin="exploded"] :is(.sf-card, .sf-stat, .sf-cap, .sf-shot-link, .sf-cert-count)::after {
+    content: ""; position: absolute; inset: calc(var(--bw) * -1); translate: var(--off) var(--off); border: 2px dashed var(--b-hard); pointer-events: none;
+    /* Only the part that shows past the card: an L down its right and bottom edges */
+    clip-path: polygon(calc(100% - var(--off) - 1px) -2px, calc(100% + 2px) -2px, calc(100% + 2px) calc(100% + 2px), -2px calc(100% + 2px), -2px calc(100% - var(--off) - 1px), calc(100% - var(--off) - 1px) calc(100% - var(--off) - 1px));
+  }
+  [data-theme="simplefolio"][data-skin="exploded"] .sf-shot-link::after { inset: 0; --off: calc(clamp(7px, 0.9vw, 14px) * 1.5); }
+  [data-theme="simplefolio"][data-skin="exploded"] .sf-cert-count::after { inset: 0; }
+
+  /* ASCII terminal. VT323 is a narrow bitmap face; every title is entered at a prompt. */
+  [data-theme="simplefolio"][data-skin="ascii"] { --hl: 0.86; --hl-lh: 1; --hl-m: 0.88; --big: 0.9; --num: 0.9; --big-w: 400; --big-lh: 0.9; --bw: 2px; --t-lh: 0.78; }
+  [data-theme="simplefolio"][data-skin="ascii"] .sf-sheet .sf-section-title::before { content: "$ cd ~"; letter-spacing: 0.04em; }
+  [data-theme="simplefolio"][data-skin="ascii"] #sf-about .sf-section-title::before { content: "$ whoami"; }
+  [data-theme="simplefolio"][data-skin="ascii"] #sf-products .sf-section-title::before { content: "$ ls ~/products"; }
+  [data-theme="simplefolio"][data-skin="ascii"] #sf-experience .sf-section-title::before { content: "$ history | tac"; }
+  [data-theme="simplefolio"][data-skin="ascii"] #sf-open-source .sf-section-title::before { content: "$ git log --author=hani"; }
+  [data-theme="simplefolio"][data-skin="ascii"] #sf-skills .sf-section-title::before { content: "$ man hani"; }
+  [data-theme="simplefolio"][data-skin="ascii"] #sf-certifications .sf-section-title::before { content: "$ ls ~/.certs"; }
+  [data-theme="simplefolio"][data-skin="ascii"] #sf-education .sf-section-title::before { content: "$ cat ~/education"; }
+  [data-theme="simplefolio"][data-skin="ascii"] #sf-honors .sf-section-title::before { content: "$ cat ~/honors"; }
+  [data-theme="simplefolio"][data-skin="ascii"] #sf-posts .sf-section-title::before { content: "$ tail -f ~/posts"; }
+  [data-theme="simplefolio"][data-skin="ascii"] #sf-contact .sf-section-title::before { content: "$ mail hani"; }
+  [data-theme="simplefolio"][data-skin="ascii"] :is(.sf-hero-ph, .sf-ask-ph)::before { content: "> "; }
+  [data-theme="simplefolio"][data-skin="ascii"] .sf-topbar .sf-topbar-name { line-height: 1.5; }
+  @media (max-width: 600px) {
+    [data-theme="simplefolio"][data-skin="ascii"] :is(.sf-cert strong, .sf-cert-count span) { font-size: 13px; }
+  }
+  /* Light mode is a printout: green-bar paper under the hero */
+  [data-theme="simplefolio"][data-skin="ascii"][data-mode="light"] .sf-ambient { background: repeating-linear-gradient(#DCEBD2 0 5.5vh, transparent 5.5vh 11vh); }
+
+  /* Halftone print. Bangers is narrow and tall, so titles stop sooner. Rules are heavy, like
+     panel borders; display type carries a hard drop; every sheet shows the dot screen of its
+     own ink, fading in from one corner. */
+  [data-theme="simplefolio"][data-skin="halftone"] { --hl: 0.92; --hl-lh: 0.94; --hl-m: 0.92; --big: 1; --num: 0.9; --big-w: 400; --big-ls: 0.02em; --big-lh: 0.96; --cap: 0.82; --bw: 4px; --t-max: 19cqw; --t-lh: 0.88; --sf-hero-ts: 0.035em 0.04em 0 #0B0B0B; }
+  [data-theme="simplefolio"][data-skin="halftone"][data-mode="light"] { --sf-hero-ts: 0.035em 0.04em 0 #D6001C; }
+  [data-theme="simplefolio"][data-skin="halftone"] .sf-sheet .sf-section-title { text-shadow: 0.03em 0.035em 0 var(--b-shade); }
+  [data-theme="simplefolio"][data-skin="halftone"] .sf-sheet:not(.sf-hero)::after {
+    content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none;
+    background-image: radial-gradient(var(--b-shade) 30%, transparent 32%); background-size: 12px 12px;
+    -webkit-mask-image: linear-gradient(135deg, transparent 50%, #000 100%); mask-image: linear-gradient(135deg, transparent 50%, #000 100%);
+  }
+  [data-theme="simplefolio"][data-skin="halftone"] div.sf-ambient { background-image: radial-gradient(rgba(0, 0, 0, 0.5) 30%, transparent 32%); }
+  [data-theme="simplefolio"][data-skin="halftone"][data-mode="light"] div.sf-ambient { background-image: radial-gradient(rgba(214, 0, 28, 0.45) 30%, transparent 32%); }
+
+  /* Swiss poster. Inter Tight set tight. skins.css turns titles red in light mode and links
+     white in dark mode for its red field; on a sheet of that colour they take the sheet's type. */
+  [data-theme="simplefolio"][data-skin="swiss"] { --hl: 0.88; --hl-lh: 0.9; --hl-m: 0.88; --big: 0.8; --num: 0.71; --big-w: 800; --big-ls: -0.045em; --big-lh: 0.94; }
+  [data-theme="simplefolio"][data-skin="swiss"] .sf-hero .sf-hero-title { font-weight: 800; letter-spacing: -0.045em; }
+  [data-theme="simplefolio"][data-skin="swiss"][data-mode="light"] :is(.sf-c-blue, .sf-c-green, .sf-c-teal) .sf-section-title { color: #FFFFFF !important; }
+  [data-theme="simplefolio"][data-skin="swiss"] .sf-sheet .sf-cta--link { color: var(--b-ink) !important; }
+
+  /* Moiré rings. Syne is very wide at its heaviest: the giant titles keep that weight, the
+     headline and other display type step down to bold. Cards throw their shadow as echo
+     lines, like the rings. */
+  [data-theme="simplefolio"][data-skin="moire"] { --hl: 0.74; --hl-lines: 5; --hl-lh: 0.98; --hl-m: 0.72; --hl-lines-m: 6; --big: 0.58; --num: 0.6; --big-w: 700; --big-ls: -0.02em; --big-lh: 1; --t-lh: 0.86; }
+  [data-theme="simplefolio"][data-skin="moire"] :is(.sf-hero .sf-hero-title, .sf-topbar .sf-topbar-name, .sf-roll-item) { font-weight: 700; }
+  [data-theme="simplefolio"][data-skin="moire"] .sf-sheet { --s-bg: var(--b-bg); }
+  [data-theme="simplefolio"][data-skin="moire"] .sf-sheet :is(.sf-card, .sf-stat, .sf-thumbnail.sf-cap) { box-shadow: 4px 4px 0 var(--s-bg), 7px 7px 0 var(--b-hard), 11px 11px 0 var(--s-bg), 14px 14px 0 var(--b-hard); }
+  [data-theme="simplefolio"][data-skin="moire"] .sf-sheet .sf-thumbnail.sf-shot { box-shadow: 5px 5px 0 var(--s-bg), 8px 8px 0 var(--b-hard), 13px 13px 0 var(--s-bg), 16px 16px 0 var(--b-hard), 21px 21px 0 var(--s-bg), 24px 24px 0 var(--b-hard); }
+  /* Light mode sets the rings on a red ground: one set in the yellow, one in the dark ink */
+  [data-theme="simplefolio"][data-skin="moire"][data-mode="light"] .sf-ambient::before { background: repeating-radial-gradient(circle at 42% 48%, rgba(247, 181, 0, 0.5) 0 1.6px, transparent 1.6px 9px); mix-blend-mode: normal; }
+  [data-theme="simplefolio"][data-skin="moire"][data-mode="light"] .sf-ambient::after { background: repeating-radial-gradient(circle at 58% 44%, rgba(22, 15, 11, 0.24) 0 1.6px, transparent 1.6px 9px); mix-blend-mode: normal; }
+
+  /* Boot screen. Cormorant in italics, as on the console's boot logo. */
+  [data-theme="simplefolio"][data-skin="boot"] { --hl: 0.84; --hl-lines: 4; --hl-lh: 0.9; --hl-m: 0.8; --hl-lines-m: 6; --big: 0.68; --num: 0.87; --big-w: 700; --big-style: italic; --big-lh: 0.94; --t-lh: 0.82; }
+  [data-theme="simplefolio"][data-skin="boot"] .sf-hero .sf-hero-title { font-weight: 700; font-style: italic; }
+  [data-theme="simplefolio"][data-skin="boot"] .sf-footer-name { font-style: italic; }
+  /* Cormorant's figures are old-style by default; display numerals stand on the line */
+  [data-theme="simplefolio"][data-skin="boot"] :is(.sf-big, .sf-section-title, .sf-hero-title, .sf-browser-title) { font-variant-numeric: lining-nums; }
+  [data-theme="simplefolio"][data-skin="boot"] .sf-cert-year { font-variant-numeric: lining-nums tabular-nums; }
+
+  /* Aurora mesh. Round corners; the mesh itself stays on the hero. */
+  [data-theme="simplefolio"][data-skin="aurora"] { --hl: 0.8; --hl-lh: 0.92; --hl-m: 0.8; --big: 0.74; --num: 0.72; --big-w: 700; --big-ls: -0.02em; --big-lh: 0.96; }
+  /* The hero is the one place the mesh shows, so it is drawn at full strength there */
+  [data-theme="simplefolio"][data-skin="aurora"] div.sf-ambient {
+    opacity: 1;
+    background:
+      radial-gradient(52% 58% at 12% 18%, rgba(53, 135, 199, var(--mesh)), transparent 70%),
+      radial-gradient(44% 50% at 86% 14%, rgba(50, 154, 109, var(--mesh)), transparent 70%),
+      radial-gradient(52% 58% at 76% 88%, rgba(227, 0, 27, calc(var(--mesh) * 0.8)), transparent 70%),
+      radial-gradient(44% 52% at 16% 92%, rgba(247, 181, 0, calc(var(--mesh) * 0.9)), transparent 70%),
+      radial-gradient(34% 40% at 50% 52%, rgba(224, 6, 140, calc(var(--mesh) * 0.8)), transparent 70%);
+    --mesh: 0.55;
+  }
+  [data-theme="simplefolio"][data-skin="aurora"][data-mode="light"] div.sf-ambient { --mesh: 0.8; }
+
+  /* Holo card. Foil is for edges and for type on the dark sheets; on a pastel sheet the
+     title is printed solid, where foil would vanish. */
+  [data-theme="simplefolio"][data-skin="holo"] { --hl: 0.79; --hl-lines: 4; --hl-lh: 0.94; --hl-m: 0.78; --hl-lines-m: 6; --big: 0.66; --num: 0.7; --big-w: 400; --big-lh: 0.98; }
+  [data-theme="simplefolio"][data-skin="holo"] .sf-sheet h2.sf-section-title { background: none; color: var(--b-ink); }
+  [data-theme="simplefolio"][data-skin="holo"]:not([data-mode="light"]) :is(.sf-c-paper, .sf-c-red) h2.sf-section-title { background: var(--sf-foil); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  [data-theme="simplefolio"][data-skin="holo"] .sf-sheet :is(.sf-card, .sf-thumbnail.sf-shot) { border-color: transparent; background-origin: border-box; background-clip: padding-box, border-box; }
+  [data-theme="simplefolio"][data-skin="holo"] .sf-sheet :is(.sf-card, .sf-card.sf-thumbnail) { background-image: linear-gradient(var(--b-bg), var(--b-bg)), var(--sf-foil); }
+  [data-theme="simplefolio"][data-skin="holo"] .sf-sheet .sf-thumbnail.sf-shot { background-image: linear-gradient(var(--b-card), var(--b-card)), var(--sf-foil); }
+  [data-theme="simplefolio"][data-skin="holo"] div.sf-ambient::before { opacity: 0.28; }
+  [data-theme="simplefolio"][data-skin="holo"][data-mode="light"] div.sf-ambient::before { opacity: 0.6; }
 
   @media (prefers-reduced-motion: reduce) {
     html:has([data-theme="simplefolio"]) { scroll-behavior: auto; }
