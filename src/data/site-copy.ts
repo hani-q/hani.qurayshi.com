@@ -48,7 +48,7 @@ export const capabilities = [
     proof: [
       "Sandvine: DPI, PCRF and NFV for telecom operators",
       "Sandvine: led the Centre of Excellence for Traffic Classification, including signature development",
-      "FlowSense.AI: on-device classification of encrypted traffic (pre-launch)",
+      "FlowSense.AI: on-device classification of encrypted traffic, out now on macOS",
     ],
   },
   {
@@ -71,9 +71,9 @@ export const capabilities = [
   },
   {
     title: "Technical Product Leadership",
-    claim: "Leads product and engineering for FlowSense.AI, a pre-launch cyber-intelligence product.",
+    claim: "Leads product and engineering for FlowSense.AI, a cyber-intelligence product now available on macOS.",
     proof: [
-      "ArkaType: building FlowSense.AI for launch",
+      "ArkaType: launched FlowSense.AI on macOS",
     ],
   },
   {

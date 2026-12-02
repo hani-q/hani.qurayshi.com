@@ -321,7 +321,7 @@ const otherDesign = designs.find((d) => d.id !== "bento")!;
 
       <a class="sf-tile sf-tile--inv sf-t-now" {...tiltAttrs} href="#sf-products">
         <span class="sf-t-text">
-          <span class="sf-t-label"><i class="sf-live" aria-hidden="true"></i>Now, {nowProduct.when.toLowerCase()}</span>
+          <span class="sf-t-label"><i class="sf-live" aria-hidden="true"></i>{nowProduct.when}</span>
           <strong>Building {nowProduct.name} at ArkaType Intelligence</strong>
           <span class="sf-t-sub">{nowProduct.tagline}</span>
         </span>
