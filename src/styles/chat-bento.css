@@ -173,3 +173,16 @@
     [data-theme="simplefolio"] .sf-sl-engine-ico, [data-theme="simplefolio"] .sf-ask-info { flex: none; }
     [data-theme="simplefolio"] .sf-sl-engine-name { overflow: hidden; text-overflow: ellipsis; }
   }
+
+  /* ==== Themes: the chat follows the theme's corners (--sf-pill and --sf-r are set per theme in
+     Bento.astro); scoped to [data-skin], so Default never reads these. */
+  [data-theme="simplefolio"][data-skin] :is(.sf-hero-enter, .sf-sl-engine, .sf-ask-send, .sf-ask-chip, .sf-ask-offer button) { border-radius: var(--sf-pill); }
+  [data-theme="simplefolio"][data-skin] .sf-ask-chip[data-dl]::after { border-radius: var(--sf-pill); }
+  [data-theme="simplefolio"][data-skin] .sf-ask-q { border-radius: min(22px, max(var(--sf-r), 3px)) min(22px, max(var(--sf-r), 3px)) min(6px, var(--sf-r)) min(22px, max(var(--sf-r), 3px)); }
+  [data-theme="simplefolio"][data-skin] .sf-ask-offer { border-radius: calc(var(--sf-r) * 0.7); }
+  [data-theme="simplefolio"][data-skin] .sf-ask-info::after { border-radius: calc(var(--sf-r) * 0.5); }
+  [data-theme="simplefolio"][data-skin] .sf-hero--ask .sf-hero-title { font-style: var(--dstyle, normal); }
+  [data-theme="simplefolio"][data-skin] .sf-ask-send { color: var(--sf-graphite); }
+  /* A terminal's cursor is a block */
+  [data-theme="simplefolio"][data-skin="ascii"] .sf-type-caret { width: 0.5em; height: 0.74em; border-radius: 0; background: var(--sf-accent); }
+  /* ==== end themes */

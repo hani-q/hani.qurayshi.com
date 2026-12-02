@@ -1510,18 +1510,6 @@ const otherDesign = designs.find((d) => d.id !== "bento")!;
     --sf-glass-strong: #F3F2ED;
     --sf-shadow: 0 30px 70px rgba(0, 0, 0, 0.12);
   }
-  /* Skins bring two colours, not eight: their primary and accent stand in for the blocks */
-  [data-theme="simplefolio"][data-skin] {
-    --sf-r: max(var(--sf-radius, 0px), 0px);
-    --c-red: var(--sf-primary); --c-red-ink: var(--sf-paper);
-    --c-blue: var(--sf-primary); --c-blue-ink: var(--sf-paper);
-    --c-magenta: var(--sf-primary); --c-magenta-ink: var(--sf-paper);
-    --c-yellow: var(--sf-accent); --c-yellow-ink: var(--sf-paper);
-    --c-green: var(--sf-accent); --c-green-ink: var(--sf-paper);
-    --c-teal: var(--sf-accent); --c-teal-ink: var(--sf-paper);
-    --c-orange: var(--sf-accent); --c-orange-ink: var(--sf-paper);
-    --c-clay: var(--sf-glass-strong); --c-clay-ink: var(--sf-ink);
-  }
   [data-theme="simplefolio"] *, [data-theme="simplefolio"] *::before, [data-theme="simplefolio"] *::after { box-sizing: border-box; }
   [data-theme="simplefolio"] p { margin: 0 0 16px; font-size: 16px; }
   [data-theme="simplefolio"] a { text-decoration: none; color: inherit; }
@@ -2370,14 +2358,6 @@ const otherDesign = designs.find((d) => d.id !== "bento")!;
   [data-theme="simplefolio"] .sf-back-to-top:focus-visible { outline: 3px solid var(--sf-primary); outline-offset: 3px; }
   [data-theme="simplefolio"] .sf-footer-text { color: var(--sf-muted); font-size: 14px; margin: 0; }
 
-  /* Skins keep their own surfaces: a hairline and their glass on every tile */
-  [data-theme="simplefolio"][data-skin] .sf-tile:not([class*="sf-tile--"]) { background-color: var(--sf-glass-strong); box-shadow: inset 0 0 0 1px var(--sf-rule); }
-  [data-theme="simplefolio"][data-skin] .sf-shot { box-shadow: inset 0 0 0 1px var(--sf-rule); }
-  [data-theme="simplefolio"][data-skin] :is(.sf-tools, .sf-topbar::before) { border-radius: var(--sf-r); }
-  /* Skin display faces run wider than the default's narrow numerals */
-  [data-theme="simplefolio"][data-skin] .sf-xp-years .sf-num { font-size: clamp(32px, 28cqw, 96px); }
-  [data-theme="simplefolio"][data-skin] .sf-num { font-stretch: 100%; }
-
   /* ---- Tablet: six columns; the first screen is no longer one viewport tall */
   @media (max-width: 1100px) {
     [data-theme="simplefolio"] { --sf-tools-h: 48px; }
@@ -2538,6 +2518,463 @@ const otherDesign = designs.find((d) => d.id !== "bento")!;
     [data-theme="simplefolio"] .sf-contact-foot { grid-row: 4; }
     [data-theme="simplefolio"] .sf-gh-chart { --sf-gh-gap: 3px; }
   }
+
+  /* ==== Themes ("skins") in Bento. Default takes its colour blocks from the cube's palettes; a
+     theme brings its own: eight blocks with their inks, a stage for the cube, a frame for the
+     tiles, and the measures of its display face so its type fits the same tiles. Every rule from
+     here to "end themes" is scoped to [data-skin], so Default never reads one. */
+  [data-theme="simplefolio"][data-skin] {
+    --sf-r: max(var(--sf-radius, 0px), 0px);
+    --sf-pill: 999px;
+    /* skins.css layers --sf-sheen under some panels; Bento has none, so give it an empty one */
+    --sf-sheen: linear-gradient(transparent, transparent);
+    --tile: var(--sf-glass-strong); --tile-frame: inset 0 0 0 1px var(--sf-rule); --block-frame: 0 0 0 0 transparent; --tile-line: 0 solid transparent; --tile-line-off: -1px;
+    --live: var(--c-red);
+    --win-1: #ff6159; --win-2: #ffbd2e; --win-3: #28c941; --win-r: 50%;
+    --pic: none;
+    /* The display face: weight and tracking; how large titles (--tk, small ones --tk-s), section
+       titles (--sk) and the headline (--hk on --hl lines; --hkp on --hlp lines on phones) set;
+       numerals' line height and height against Default's (--nlh, --nh); and the width in em of
+       the numerals the tiles hold (--e-*), from which each tile sizes its own. */
+    --dw: 800; --dw-s: var(--dw); --dls: -0.02em; --dstyle: normal;
+    --tk: 1; --tk-s: var(--tk); --tlh: 1; --sk: 1; --hk: 1; --hl: 3; --hkp: 1; --hlp: 4; --hlh: 1;
+    --nm-top: 0.16em; --nm-h: 1em;
+    --nlh: 0.82; --nh: 1; --nls: -0.02em;
+    --e-yr: 0.85; --e-d: 0.46; --e-gh: 1.78; --e-xp: 1.61; --e-fig: 1.89; --e-hon: 1.63; --e-sec: 4.6; --e-talk: 2.8; --e-name: 6.1;
+  }
+  [data-theme="simplefolio"][data-skin="neon"] {
+    --c-red: #FF3B4E; --c-red-ink: #17040A; --c-yellow: #F7B500; --c-yellow-ink: #1A1100; --c-blue: #FF8FA0; --c-blue-ink: #2A0610; --c-green: #FF6A2B; --c-green-ink: #1E0900;
+    --c-magenta: #FFE3B8; --c-magenta-ink: #2A1700; --c-teal: #5A0A14; --c-teal-ink: #FFD9DC; --c-orange: #FF6A2B; --c-orange-ink: #1E0900; --c-clay: #2A1215; --c-clay-ink: #FFD9D5;
+    --c-inv: #FFF1EE; --c-inv-ink: #17040A; --stage: #0A0405; --stage-h: #FF3B4E; --stage-q: #F7B500;
+  }
+  [data-theme="simplefolio"][data-skin="neon"][data-mode="light"] {
+    --c-red: #E0182D; --c-red-ink: #FFFFFF; --c-yellow: #F7B500; --c-yellow-ink: #1A1100; --c-blue: #FF8FA0; --c-blue-ink: #2A0610; --c-green: #FA7322; --c-green-ink: #1E0900;
+    --c-magenta: #FFD9A0; --c-magenta-ink: #2A1700; --c-teal: #5A0A14; --c-teal-ink: #FFE9E6; --c-orange: #FA7322; --c-orange-ink: #1E0900; --c-clay: #EADAD3; --c-clay-ink: #2A1215;
+    --c-inv: #1A0D0C; --c-inv-ink: #FBF6F2; --stage: #E0182D; --stage-h: #FFF1EE; --stage-q: #FFC933;
+  }
+  [data-theme="simplefolio"][data-skin="pop"] {
+    --c-red: #FF4A3D; --c-red-ink: #200500; --c-yellow: #4C9BFF; --c-yellow-ink: #04142E; --c-blue: #9B7BFF; --c-blue-ink: #0F0530; --c-green: #2FD68A; --c-green-ink: #03190F;
+    --c-magenta: #FF3DAE; --c-magenta-ink: #22031A; --c-teal: #22D3C5; --c-teal-ink: #02201D; --c-orange: #FF8A2B; --c-orange-ink: #221000; --c-clay: #FFB3D9; --c-clay-ink: #2A0518;
+    --c-inv: #F5F5F7; --c-inv-ink: #0E0E10; --stage: #FFD12E; --stage-h: #E0068C; --stage-q: #1F6FD0;
+  }
+  [data-theme="simplefolio"][data-skin="pop"][data-mode="light"] {
+    --c-red: #FF4A3D; --c-red-ink: #200500; --c-yellow: #4C9BFF; --c-yellow-ink: #04142E; --c-blue: #9B7BFF; --c-blue-ink: #0F0530; --c-green: #2FD68A; --c-green-ink: #03190F;
+    --c-magenta: #FF3DAE; --c-magenta-ink: #22031A; --c-teal: #22D3C5; --c-teal-ink: #02201D; --c-orange: #FF8A2B; --c-orange-ink: #221000; --c-clay: #FFB3D9; --c-clay-ink: #2A0518;
+    --c-inv: #121211; --c-inv-ink: #F4F4F1; --stage: #FFD12E; --stage-h: #E0068C; --stage-q: #1F6FD0;
+  }
+  [data-theme="simplefolio"][data-skin="blueprint"] {
+    --c-red: #FF8F6B; --c-red-ink: #2B0B00; --c-yellow: #9FD0FF; --c-yellow-ink: #062A52; --c-blue: #1B5596; --c-blue-ink: #F2F8FF; --c-green: #F2F8FF; --c-green-ink: #0B2545;
+    --c-magenta: #FF8F6B; --c-magenta-ink: #2B0B00; --c-teal: #5FA8EE; --c-teal-ink: #031B36; --c-orange: #FFB38A; --c-orange-ink: #2B0B00; --c-clay: #082848; --c-clay-ink: #CFE4FF;
+    --c-inv: #FFD36B; --c-inv-ink: #2A1D00; --stage: #F2F8FF; --stage-h: #0E3A6B; --stage-q: #2E7BC9;
+  }
+  [data-theme="simplefolio"][data-skin="blueprint"][data-mode="light"] {
+    --c-red: #C2410C; --c-red-ink: #FFFFFF; --c-yellow: #9FD0FF; --c-yellow-ink: #062A52; --c-blue: #0B2545; --c-blue-ink: #F2F8FF; --c-green: #1554A0; --c-green-ink: #FFFFFF;
+    --c-magenta: #C2410C; --c-magenta-ink: #FFFFFF; --c-teal: #5FA8EE; --c-teal-ink: #031B36; --c-orange: #FFB38A; --c-orange-ink: #2B0B00; --c-clay: #DCE8F6; --c-clay-ink: #0B2545;
+    --c-inv: #FFD36B; --c-inv-ink: #2A1D00; --stage: #0E3A6B; --stage-h: #F2F8FF; --stage-q: #9FD0FF;
+  }
+  [data-theme="simplefolio"][data-skin="exploded"] {
+    --c-red: #FF3B4E; --c-red-ink: #17040A; --c-yellow: #F7B500; --c-yellow-ink: #1A1100; --c-blue: #8E1220; --c-blue-ink: #FFE3E0; --c-green: #FF8A1F; --c-green-ink: #1E0D00;
+    --c-magenta: #FF3B4E; --c-magenta-ink: #17040A; --c-teal: #3A3A3A; --c-teal-ink: #EDEDED; --c-orange: #FF8A1F; --c-orange-ink: #1E0D00; --c-clay: #2A2A2A; --c-clay-ink: #EDEDED;
+    --c-inv: #EDEDED; --c-inv-ink: #131313; --stage: #FF3B4E; --stage-h: #131313; --stage-q: #F4F4F2;
+  }
+  [data-theme="simplefolio"][data-skin="exploded"][data-mode="light"] {
+    --c-red: #D9182B; --c-red-ink: #FFFFFF; --c-yellow: #F7B500; --c-yellow-ink: #1A1100; --c-blue: #7A0F1C; --c-blue-ink: #FFE9E6; --c-green: #F26A0B; --c-green-ink: #1E0900;
+    --c-magenta: #D9182B; --c-magenta-ink: #FFFFFF; --c-teal: #3A3A38; --c-teal-ink: #F2F2EF; --c-orange: #F26A0B; --c-orange-ink: #1E0900; --c-clay: #CFCFCA; --c-clay-ink: #111110;
+    --c-inv: #111110; --c-inv-ink: #E6E6E3; --stage: #D9182B; --stage-h: #111110; --stage-q: #F5F5F2;
+  }
+  [data-theme="simplefolio"][data-skin="ascii"] {
+    --c-red: #1FAF3C; --c-red-ink: #021204; --c-yellow: #B6F23A; --c-yellow-ink: #0A1400; --c-blue: #061006; --c-blue-ink: #8CFF98; --c-green: #39FF5A; --c-green-ink: #021204;
+    --c-magenta: #0E4D1B; --c-magenta-ink: #B8FFC0; --c-teal: #2FE0A0; --c-teal-ink: #02150E; --c-orange: #B6F23A; --c-orange-ink: #0A1400; --c-clay: #0A2A10; --c-clay-ink: #9DFFA9;
+    --c-inv: #D6FFD6; --c-inv-ink: #030703; --stage: #39FF5A; --stage-h: #030703; --stage-q: #0E5A1E;
+  }
+  [data-theme="simplefolio"][data-skin="ascii"][data-mode="light"] {
+    --c-red: #12802A; --c-red-ink: #FFFFFF; --c-yellow: #A9DC3C; --c-yellow-ink: #0A1400; --c-blue: #F9F8F2; --c-blue-ink: #0D2A12; --c-green: #2FBF54; --c-green-ink: #021204;
+    --c-magenta: #14441E; --c-magenta-ink: #D6FFD6; --c-teal: #2BC79A; --c-teal-ink: #02150E; --c-orange: #A9DC3C; --c-orange-ink: #0A1400; --c-clay: #D9E4CF; --c-clay-ink: #0D2A12;
+    --c-inv: #0D2A12; --c-inv-ink: #F3F1E7; --stage: #1D6B2B; --stage-h: #F3F1E7; --stage-q: #9FE0A8;
+  }
+  [data-theme="simplefolio"][data-skin="halftone"] {
+    --c-red: #FFC21A; --c-red-ink: #0B0B0B; --c-yellow: #FF3B55; --c-yellow-ink: #0B0B0B; --c-blue: #2EC4F1; --c-blue-ink: #0B0B0B; --c-green: #FFFFFF; --c-green-ink: #0B0B0B;
+    --c-magenta: #FFC21A; --c-magenta-ink: #0B0B0B; --c-teal: #0B0B0B; --c-teal-ink: #FFFFFF; --c-orange: #FFC21A; --c-orange-ink: #0B0B0B; --c-clay: #F4EFE2; --c-clay-ink: #111111;
+    --c-inv: #FFFFFF; --c-inv-ink: #0B0B0B; --stage: #FFC21A; --stage-h: #0B0B0B; --stage-q: #E8112D;
+  }
+  [data-theme="simplefolio"][data-skin="halftone"][data-mode="light"] {
+    --c-red: #FFC21A; --c-red-ink: #0B0B0B; --c-yellow: #FF3B55; --c-yellow-ink: #0B0B0B; --c-blue: #2EC4F1; --c-blue-ink: #0B0B0B; --c-green: #FFFFFF; --c-green-ink: #0B0B0B;
+    --c-magenta: #FFC21A; --c-magenta-ink: #0B0B0B; --c-teal: #111111; --c-teal-ink: #FFFFFF; --c-orange: #FFC21A; --c-orange-ink: #0B0B0B; --c-clay: #E6DDC8; --c-clay-ink: #111111;
+    --c-inv: #111111; --c-inv-ink: #F4EFE2; --stage: #FFC21A; --stage-h: #111111; --stage-q: #E8112D;
+  }
+  [data-theme="simplefolio"][data-skin="swiss"] {
+    --c-red: #A6A29A; --c-red-ink: #0B0B0B; --c-yellow: #FFFFFF; --c-yellow-ink: #111111; --c-blue: #9E0012; --c-blue-ink: #FFFFFF; --c-green: #FF9AA5; --c-green-ink: #111111;
+    --c-magenta: #9E0012; --c-magenta-ink: #FFFFFF; --c-teal: #E3001B; --c-teal-ink: #FFFFFF; --c-orange: #FF9AA5; --c-orange-ink: #111111; --c-clay: #9E0012; --c-clay-ink: #FFFFFF;
+    --c-inv: #D8D4CA; --c-inv-ink: #111111; --stage: #FFFFFF; --stage-h: #E3001B; --stage-q: #111111;
+  }
+  [data-theme="simplefolio"][data-skin="swiss"][data-mode="light"] {
+    --c-red: #FF9AA5; --c-red-ink: #111111; --c-yellow: #E3001B; --c-yellow-ink: #FFFFFF; --c-blue: #D6D2C8; --c-blue-ink: #111111; --c-green: #A00012; --c-green-ink: #FFFFFF;
+    --c-magenta: #D6D2C8; --c-magenta-ink: #111111; --c-teal: #F4F2ED; --c-teal-ink: #0D0D0D; --c-orange: #FF9AA5; --c-orange-ink: #111111; --c-clay: #D6D2C8; --c-clay-ink: #111111;
+    --c-inv: #0D0D0D; --c-inv-ink: #FFFFFF; --stage: #E3001B; --stage-h: #FFFFFF; --stage-q: #0D0D0D;
+  }
+  [data-theme="simplefolio"][data-skin="moire"] {
+    --c-red: #FF3B4E; --c-red-ink: #17040A; --c-yellow: #F7B500; --c-yellow-ink: #1A1100; --c-blue: #5E0C16; --c-blue-ink: #FFE2DC; --c-green: #FF7A2E; --c-green-ink: #1E0A00;
+    --c-magenta: #FF3B4E; --c-magenta-ink: #17040A; --c-teal: #0D0D0D; --c-teal-ink: #FFE9B8; --c-orange: #FF7A2E; --c-orange-ink: #1E0A00; --c-clay: #2A1A12; --c-clay-ink: #FFE9D8;
+    --c-inv: #FFF6EE; --c-inv-ink: #070707; --stage: #070707; --stage-h: #F7B500; --stage-q: #FF3B4E;
+  }
+  [data-theme="simplefolio"][data-skin="moire"][data-mode="light"] {
+    --c-red: #D8182B; --c-red-ink: #FFFFFF; --c-yellow: #F7B500; --c-yellow-ink: #1A1100; --c-blue: #E9CFA6; --c-blue-ink: #2A1700; --c-green: #F26A0B; --c-green-ink: #1E0900;
+    --c-magenta: #D8182B; --c-magenta-ink: #FFFFFF; --c-teal: #FFFFFF; --c-teal-ink: #160F0B; --c-orange: #F26A0B; --c-orange-ink: #1E0900; --c-clay: #EADFD2; --c-clay-ink: #160F0B;
+    --c-inv: #160F0B; --c-inv-ink: #FAF7F2; --stage: #FFFFFF; --stage-h: #B00016; --stage-q: #160F0B;
+  }
+  [data-theme="simplefolio"][data-skin="boot"] {
+    --c-red: #E3001B; --c-red-ink: #FFFFFF; --c-yellow: #F7B500; --c-yellow-ink: #161000; --c-blue: #2A5BD7; --c-blue-ink: #FFFFFF; --c-green: #0E5650; --c-green-ink: #D9FFFB;
+    --c-magenta: #E3001B; --c-magenta-ink: #FFFFFF; --c-teal: #2FC7BC; --c-teal-ink: #021A18; --c-orange: #F7B500; --c-orange-ink: #161000; --c-clay: #1E1E22; --c-clay-ink: #F2F2F2;
+    --c-inv: #F2F2F2; --c-inv-ink: #000000; --stage: #000000; --stage-h: #E3001B; --stage-q: #2FC7BC;
+  }
+  [data-theme="simplefolio"][data-skin="boot"][data-mode="light"] {
+    --c-red: #C4001A; --c-red-ink: #FFFFFF; --c-yellow: #F7B500; --c-yellow-ink: #161000; --c-blue: #1F439F; --c-blue-ink: #FFFFFF; --c-green: #0A3F3B; --c-green-ink: #D9FFFB;
+    --c-magenta: #C4001A; --c-magenta-ink: #FFFFFF; --c-teal: #007D74; --c-teal-ink: #FFFFFF; --c-orange: #F7B500; --c-orange-ink: #161000; --c-clay: #2B2B31; --c-clay-ink: #F7F7F9;
+    --c-inv: #F7F7F9; --c-inv-ink: #0E0E12; --stage: #000000; --stage-h: #E3001B; --stage-q: #2FC7BC;
+  }
+  [data-theme="simplefolio"][data-skin="aurora"] {
+    --c-red: #FF7A70; --c-red-ink: #2A0705; --c-yellow: #FFC94A; --c-yellow-ink: #1F1500; --c-blue: #6BB0FF; --c-blue-ink: #04142E; --c-green: #4ADE9C; --c-green-ink: #03190F;
+    --c-magenta: #FF5FA2; --c-magenta-ink: #2A0214; --c-teal: #A58BFF; --c-teal-ink: #0F0530; --c-orange: #FF7A70; --c-orange-ink: #2A0705; --c-clay: #22223A; --c-clay-ink: #F6F6FB;
+    --c-inv: #F6F6FB; --c-inv-ink: #07070C; --stage: #1B2A6B; --stage-h: #FFFFFF; --stage-q: #FFFFFF;
+  }
+  [data-theme="simplefolio"][data-skin="aurora"][data-mode="light"] {
+    --c-red: #FF7A70; --c-red-ink: #2A0705; --c-yellow: #FFC94A; --c-yellow-ink: #1F1500; --c-blue: #6BB0FF; --c-blue-ink: #04142E; --c-green: #4ADE9C; --c-green-ink: #03190F;
+    --c-magenta: #FF5FA2; --c-magenta-ink: #2A0214; --c-teal: #A58BFF; --c-teal-ink: #0F0530; --c-orange: #FF7A70; --c-orange-ink: #2A0705; --c-clay: #DCDCEC; --c-clay-ink: #14141C;
+    --c-inv: #14141C; --c-inv-ink: #F7F7FB; --stage: #1B2A6B; --stage-h: #FFFFFF; --stage-q: #FFFFFF;
+  }
+  [data-theme="simplefolio"][data-skin="holo"] {
+    --c-red: #FF9AD5; --c-red-ink: #2A0620; --c-yellow: #FFE59A; --c-yellow-ink: #1F1700; --c-blue: #9AD5FF; --c-blue-ink: #04182A; --c-green: #B6FFB0; --c-green-ink: #061F04;
+    --c-magenta: #FFA58A; --c-magenta-ink: #2A0E03; --c-teal: #C7A3FF; --c-teal-ink: #150A33; --c-orange: #FFA58A; --c-orange-ink: #2A0E03; --c-clay: #221D33; --c-clay-ink: #F7F4FF;
+    --c-inv: #F7F4FF; --c-inv-ink: #07060C; --stage: #C7A3FF; --stage-h: #15111F; --stage-q: #3A1F6B;
+  }
+  [data-theme="simplefolio"][data-skin="holo"][data-mode="light"] {
+    --c-red: #FF7CC8; --c-red-ink: #2A0620; --c-yellow: #FFD95A; --c-yellow-ink: #1F1700; --c-blue: #6CC4FF; --c-blue-ink: #04182A; --c-green: #8DEB86; --c-green-ink: #061F04;
+    --c-magenta: #FFA27F; --c-magenta-ink: #2A0E03; --c-teal: #B48CFF; --c-teal-ink: #150A33; --c-orange: #FFA27F; --c-orange-ink: #2A0E03; --c-clay: #E4DCF2; --c-clay-ink: #15111F;
+    --c-inv: #15111F; --c-inv-ink: #F6F3FA; --stage: #C7A3FF; --stage-h: #15111F; --stage-q: #3A1F6B;
+  }
+
+  /* Text on the accent in light mode: the accents there are dark enough for white */
+  [data-theme="simplefolio"][data-skin][data-mode="light"] { --sf-on-accent: #FFFFFF; }
+
+  /* ---- Tiles: the theme's surface and frame on neutral tiles, its blocks on the coloured ones */
+  [data-theme="simplefolio"][data-skin] .sf-tile:not([class*="sf-tile--"], .sf-t-cube, .sf-t-portrait) { background-color: var(--tile); box-shadow: var(--tile-frame); }
+  [data-theme="simplefolio"][data-skin] :is(.sf-tile[class*="sf-tile--"], .sf-t-cube, .sf-t-portrait) { background-image: var(--t-art, none); background-size: var(--t-art-size, auto); box-shadow: var(--block-frame); }
+  [data-theme="simplefolio"][data-skin] :is(.sf-tile, .sf-shot) { outline: var(--tile-line); outline-offset: var(--tile-line-off); }
+  /* Capability and post tiles are also .sf-thumbnail, which skins.css paints as a panel */
+  [data-theme="simplefolio"][data-skin] .sf-tile.sf-tile.sf-thumbnail { border: 0; background-color: var(--tile); background-image: none; box-shadow: var(--tile-frame); -webkit-backdrop-filter: none; backdrop-filter: none; }
+  [data-theme="simplefolio"][data-skin] .sf-tile.sf-tile.sf-thumbnail[class*="sf-tile--"] { background-color: var(--t-bg); background-image: var(--t-art, none); background-size: var(--t-art-size, auto); box-shadow: var(--block-frame); }
+  [data-theme="simplefolio"][data-skin] .sf-shot.sf-shot.sf-thumbnail { border: 0; background: var(--sf-wash); box-shadow: var(--tile-frame); -webkit-backdrop-filter: none; backdrop-filter: none; }
+  [data-theme="simplefolio"][data-skin] :is(.sf-tile, .sf-shot).sf-thumbnail.sf-thumbnail.sf-tilting { box-shadow: var(--block-frame), 0 30px 60px -30px rgba(0, 0, 0, 0.6); }
+  [data-theme="simplefolio"][data-skin] .sf-live { background: var(--live); box-shadow: 0 0 0 0 color-mix(in srgb, var(--live) 60%, transparent); }
+  /* Corners inside a tile follow the theme's radius; buttons and chips its pill */
+  [data-theme="simplefolio"][data-skin] :is(.sf-cta, .sf-suggest-q, .sf-t-chip, .sf-go, .sf-contact-link b, .sf-url-tag, .sf-shot-bar span, .sf-browser-label, .sf-shot-stats > span, .sf-post-x, .sf-back-to-top, .sf-browser-step, .sf-browser-close, .sf-browser-url, .sf-browser-open) { border-radius: var(--sf-pill); }
+  [data-theme="simplefolio"][data-skin] :is(.sf-project-roles li, .sf-detail-role, .sf-cert-logo, .sf-post-photos a, .sf-cap-proof li, .sf-skins, .sf-skin, .sf-short-role-list .sf-mini, .sf-t-peek) { border-radius: calc(var(--sf-r) * 0.6); }
+  [data-theme="simplefolio"][data-skin] .sf-t-peek { border-bottom-left-radius: 0; border-bottom-right-radius: 0; }
+  [data-theme="simplefolio"][data-skin] .sf-t-postpic { border-radius: calc(var(--sf-r) * 0.5) calc(var(--sf-r) * 0.5) 0 0; }
+  [data-theme="simplefolio"][data-skin] :is(.sf-contact-lede .sf-grad, .sf-important) { border-radius: min(0.16em, var(--sf-r)); }
+  [data-theme="simplefolio"][data-skin] :is(.sf-shot-bar, .sf-mini-bar, .sf-peek-bar) i { border-radius: var(--win-r); }
+  [data-theme="simplefolio"][data-skin] :is(.sf-shot-bar, .sf-mini-bar, .sf-peek-bar) i:first-child, [data-theme="simplefolio"][data-skin] .sf-dot.sf-dot--close { background: var(--win-1); }
+  [data-theme="simplefolio"][data-skin] :is(.sf-shot-bar, .sf-mini-bar, .sf-peek-bar) i:nth-child(2), [data-theme="simplefolio"][data-skin] .sf-dot--close + .sf-dot { background: var(--win-2); }
+  [data-theme="simplefolio"][data-skin] :is(.sf-shot-bar, .sf-mini-bar, .sf-peek-bar) i:nth-child(3), [data-theme="simplefolio"][data-skin] .sf-dot--close + .sf-dot + .sf-dot { background: var(--win-3); }
+  [data-theme="simplefolio"][data-skin] .sf-dot { border-radius: var(--win-r); }
+  [data-theme="simplefolio"][data-skin] :is(.sf-t-portrait img, .sf-portrait img, .sf-mini img, .sf-t-peek img, .sf-t-postpic img, .sf-post-photos img, .sf-t-posthead img, .sf-post-avatar) { filter: var(--pic); }
+  [data-theme="simplefolio"][data-skin] .sf-lens-view { filter: url(#sf-liquid) var(--pic); }
+
+  /* ---- The cube: its tile is the theme's stage, and on it the mark takes two of its colours */
+  [data-theme="simplefolio"][data-skin] .sf-t-cube { --t-art: var(--stage-art); --t-art-size: var(--stage-size); background-position: center; }
+  [data-theme="simplefolio"][data-skin] .sf-brand:not(.sf-brand--bar) { --hq-h: var(--stage-h, var(--sf-mark)); --hq-q: var(--stage-q, var(--sf-mark)); --bgc: var(--stage); }
+
+  /* ---- Top bar. The tools are a tile of the theme until the bar is in; then both are the glass
+     capsules, round in every theme (a lens laid on the page), tinted with the theme's ground. */
+  [data-theme="simplefolio"][data-skin]:not(.sf-docked) .sf-tools { background: var(--tile); box-shadow: var(--tile-frame); outline: var(--tile-line); outline-offset: var(--tile-line-off); }
+  @media (prefers-reduced-transparency: no-preference) {
+    @supports ((-webkit-backdrop-filter: blur(1px)) or (backdrop-filter: blur(1px))) {
+      [data-theme="simplefolio"][data-skin]:not([data-mode="light"]) :is(.sf-topbar, .sf-tools)::before { background: color-mix(in srgb, var(--glass-tint, var(--sf-paper)) 36%, transparent); }
+      [data-theme="simplefolio"][data-skin][data-mode="light"] :is(.sf-topbar, .sf-tools)::before { background: color-mix(in srgb, var(--glass-tint, #FFFFFF) 66%, transparent); }
+      [data-theme="simplefolio"][data-skin][data-mode="light"] .sf-topbar .sf-roll-item { color: var(--sf-ink); }
+    }
+  }
+
+  /* ---- Type. One weight and tracking for everything set in the display face, with no faux bold */
+  [data-theme="simplefolio"][data-skin] :is(.sf-who b, .sf-num, .sf-t-now strong, .sf-t-contact strong, .sf-project-title, .sf-shot-initial, .sf-shot-name, .sf-detail-role h4, .sf-career-heading, .sf-career-entry h4, .sf-mini--off b, .sf-browser-offline span, .sf-browser-title, .sf-gh-total b, .sf-cap-title, .sf-cert-year, .sf-posts-text, .sf-contact-lede) {
+    font-weight: var(--dw); font-style: var(--dstyle); font-stretch: 100%; letter-spacing: var(--dls); font-synthesis: none;
+  }
+  [data-theme="simplefolio"][data-skin] :is(.sf-who b, .sf-t-now strong, .sf-detail-role h4, .sf-career-entry h4, .sf-cert-year) { font-weight: var(--dw-s); }
+  [data-theme="simplefolio"][data-skin] :is(.sf-section-title, .sf-hero-title, .sf-topbar-name, .sf-roll-item) { font-stretch: 100%; font-synthesis: none; }
+  [data-theme="simplefolio"][data-skin] :is(.sf-hero-title .sf-hero-name, .sf-contact-lede .sf-grad) { font-weight: inherit; }
+  [data-theme="simplefolio"][data-skin] :is(.sf-project-title, .sf-cap-title, .sf-career-heading, .sf-career-entry h4, .sf-posts-text, .sf-contact-lede, .sf-shot-name, .sf-browser-title, .sf-t-now strong, .sf-t-contact strong) { line-height: var(--tlh); }
+  [data-theme="simplefolio"][data-skin] .sf-project-title { font-size: calc(clamp(28px, 2.9vw, 44px) * var(--tk)); }
+  [data-theme="simplefolio"][data-skin] .sf-prod-info .sf-project-title { font-size: calc(clamp(44px, 6vw, 92px) * var(--tk)); }
+  [data-theme="simplefolio"][data-skin] .sf-proj-info .sf-project-title { font-size: calc(clamp(48px, 6.2vw, 96px) * var(--tk)); }
+  [data-theme="simplefolio"][data-skin] .sf-honor .sf-project-title { font-size: calc(clamp(24px, 2.2vw, 34px) * var(--tk-s)); }
+  [data-theme="simplefolio"][data-skin] .sf-cap-title { font-size: calc(clamp(28px, 2.9vw, 46px) * var(--tk)); }
+  [data-theme="simplefolio"][data-skin] .sf-cap:nth-child(1) .sf-cap-title { font-size: calc(clamp(34px, 4.6vw, 72px) * var(--tk)); }
+  [data-theme="simplefolio"][data-skin] .sf-career-heading { font-size: calc(clamp(26px, 2.8vw, 42px) * var(--tk)); }
+  [data-theme="simplefolio"][data-skin] .sf-career-entry h4 { font-size: calc(clamp(24px, 2.2vw, 32px) * var(--tk-s)); }
+  [data-theme="simplefolio"][data-skin] .sf-posts-text { font-size: calc(clamp(24px, 2.4vw, 36px) * var(--tk-s)); }
+  [data-theme="simplefolio"][data-skin] .sf-contact-lede { font-size: calc(clamp(34px, 4.7vw, 78px) * var(--tk)); }
+  [data-theme="simplefolio"][data-skin] .sf-shot-name { font-size: calc(clamp(30px, 3.4vw, 52px) * var(--tk)); }
+  [data-theme="simplefolio"][data-skin] .sf-browser-title { font-size: calc(clamp(34px, 3.4vw, 52px) * var(--tk)); }
+  [data-theme="simplefolio"][data-skin] .sf-t-now strong { font-size: calc(clamp(17px, 17cqh, 32px) * var(--tk-s)); }
+  [data-theme="simplefolio"][data-skin] .sf-t-contact strong { font-size: min(clamp(22px, 15cqw, 40px), calc(96cqw / var(--e-talk))); }
+  [data-theme="simplefolio"][data-skin] .sf-cert-year { font-size: calc(26px * var(--tk-s)); }
+  [data-theme="simplefolio"][data-skin] .sf-detail-role h4 { font-size: calc(21px * var(--tk-s)); }
+  [data-theme="simplefolio"][data-skin] :is(.sf-who b, .sf-topbar-name) { font-size: calc(19px * var(--tk-s)); }
+  /* Section titles: the theme's size, and never wider than the page on a phone */
+  [data-theme="simplefolio"][data-skin] .sf-head .sf-section-title { font-size: min(calc(clamp(44px, 6.6vw, 104px) * var(--sk)), calc((100vw - 2 * var(--sf-pad) - 14px) / var(--e-sec))); }
+  /* The contact tile's own label is small text, not a title */
+  [data-theme="simplefolio"][data-skin] .sf-contact-body .sf-section-title {
+    font-family: var(--sf-font, inherit); font-size: 15px; font-size-adjust: none; font-style: normal; font-weight: 600; letter-spacing: 0; line-height: 1.3; text-transform: none; text-shadow: none;
+    background: none; color: var(--sf-ash) !important;
+  }
+  [data-theme="simplefolio"][data-skin] .sf-contact-body .sf-section-title::before { content: none; }
+
+  /* Headline: sized so the welcome lines fit the face without the script having to shrink them;
+     the name's block is a band behind the letters, so it never covers the line above. */
+  [data-theme="simplefolio"][data-skin] .sf-hero-title { --sf-hl-size: calc(clamp(30px, min(12.2cqw, 14.4cqh), 132px) * var(--hk)); --sf-hl-lh: var(--hlh); --sf-hl-lines: var(--hl); font-style: var(--dstyle); }
+  [data-theme="simplefolio"][data-skin] .sf-hero:not(.sf-hero--ask) .sf-hero-title .sf-hero-name {
+    border-radius: min(0.14em, var(--sf-r)); background: linear-gradient(var(--sf-primary), var(--sf-primary)) no-repeat 0 var(--nm-top) / 100% var(--nm-h);
+  }
+
+  /* Numerals: each tile divides the room it has by the width its number sets in this face */
+  [data-theme="simplefolio"][data-skin] .sf-num { font-stretch: 100%; line-height: var(--nlh); letter-spacing: var(--nls); }
+  [data-theme="simplefolio"][data-skin] .sf-t-years .sf-num { font-size: min(calc((100cqw - 34px) / var(--e-yr)), calc(72cqh * var(--nh))); }
+  [data-theme="simplefolio"][data-skin] :is(.sf-t-companies, .sf-t-countries) .sf-num { font-size: min(calc(38cqw / var(--e-d)), calc(82cqh * var(--nh))); }
+  [data-theme="simplefolio"][data-skin] .sf-t-gh .sf-num { font-size: min(calc((100cqw - 6px) / var(--e-gh)), calc(46cqh * var(--nh))); }
+  [data-theme="simplefolio"][data-skin] .sf-xp-years .sf-num { font-size: clamp(24px, calc(94cqw / var(--e-xp)), 130px); }
+  [data-theme="simplefolio"][data-skin] .sf-figure .sf-num { font-size: clamp(24px, calc(94cqw / var(--e-fig)), 92px); }
+  [data-theme="simplefolio"][data-skin] .sf-honor .sf-num { font-size: calc(clamp(64px, 8vw, 132px) * 1.63 / var(--e-hon)); }
+  [data-theme="simplefolio"][data-skin] .sf-gh-total b { font-size: min(calc(clamp(54px, 6.4vw, 104px) * var(--nh)), calc((100vw - 140px) / 4.3 / var(--e-gh))); line-height: var(--nlh); letter-spacing: var(--nls); }
+  @media (max-width: 1100px) {
+    [data-theme="simplefolio"][data-skin] .sf-hero-title { --sf-hl-size: calc(clamp(32px, min(10cqw, 15cqh), 88px) * var(--hk)); }
+    [data-theme="simplefolio"][data-skin] :is(.sf-t-companies, .sf-t-countries) .sf-num { font-size: min(calc(46cqw / var(--e-d)), calc(50cqh * var(--nh))); }
+    [data-theme="simplefolio"][data-skin] .sf-xp-years .sf-num { font-size: clamp(24px, calc(94cqw / var(--e-xp)), 110px); }
+    [data-theme="simplefolio"][data-skin] .sf-gh-total b { font-size: min(calc(clamp(54px, 6.4vw, 104px) * var(--nh)), calc((100vw - 110px) / var(--e-gh))); }
+  }
+  @media (max-width: 640px) {
+    [data-theme="simplefolio"][data-skin] .sf-hero-title { --sf-hl-size: calc(clamp(30px, min(12.6cqw, 10.4cqh), 50px) * var(--hkp)); --sf-hl-lh: max(1.02, var(--hlh)); --sf-hl-lines: var(--hlp); }
+    /* The number sits under the corner badge here, so it can take the tile's full width */
+    [data-theme="simplefolio"][data-skin] .sf-t-years { padding-top: 54px; }
+    [data-theme="simplefolio"][data-skin] .sf-t-years .sf-num { font-size: min(calc(100cqw / var(--e-yr)), calc(56cqh / var(--nlh))); }
+    [data-theme="simplefolio"][data-skin] :is(.sf-t-companies, .sf-t-countries) .sf-num { font-size: min(calc(32cqw / var(--e-d)), calc(70cqh * var(--nh))); }
+    [data-theme="simplefolio"][data-skin] .sf-t-gh .sf-num { font-size: min(calc((100cqw - 6px) / var(--e-gh)), calc(40cqh * var(--nh))); }
+    [data-theme="simplefolio"][data-skin] .sf-xp-years .sf-num { font-size: clamp(22px, calc((50cqw - 30px) / var(--e-xp)), 80px); }
+    [data-theme="simplefolio"][data-skin] .sf-figure:nth-of-type(4) .sf-num { font-size: clamp(24px, calc(94cqw / var(--e-fig)), 92px); }
+    [data-theme="simplefolio"][data-skin] .sf-topbar .sf-topbar-name { font-size: min(15px, calc((100vw - 256px) / var(--e-name))); }
+    [data-theme="simplefolio"][data-skin] .sf-t-now strong { font-size: calc(19px * min(var(--tk-s), 1)); }
+    [data-theme="simplefolio"][data-skin] .sf-shot-bar span:not(.sf-expand) { font-size: 10.5px; padding: 5px 10px; margin-left: 6px; }
+  }
+
+  /* ---------------------------------------------------------------- Neon void: tubes on black */
+  [data-theme="simplefolio"][data-skin="neon"] {
+    --dls: 0; --nls: 0; --tk: 0.7; --tk-s: 0.84; --sk: 0.9; --hk: 0.68; --hl: 5; --hkp: 0.8; --hlp: 6; --nlh: 0.88; --nh: 0.92; --nm-top: 0.2em;
+    --e-yr: 1.49; --e-d: 0.83; --e-gh: 3.51; --e-xp: 3.31; --e-fig: 3.47; --e-hon: 3.32; --e-sec: 7.8; --e-talk: 5.4; --e-name: 7.9;
+    --tile: #0C0707; --tile-frame: inset 0 0 0 1px color-mix(in srgb, var(--sf-primary) 38%, #241012), 0 0 34px -16px color-mix(in srgb, var(--sf-primary) 70%, transparent);
+    --stage-art: radial-gradient(58% 56% at 50% 52%, rgba(255, 59, 78, 0.38), transparent 72%), radial-gradient(40% 30% at 50% 88%, rgba(247, 181, 0, 0.22), transparent 70%),
+      linear-gradient(rgba(255, 59, 78, 0.2) 1px, transparent 1px), linear-gradient(90deg, rgba(255, 59, 78, 0.2) 1px, transparent 1px);
+    --stage-size: auto, auto, 32px 32px, 32px 32px;
+  }
+  [data-theme="simplefolio"][data-skin="neon"][data-mode="light"] {
+    --tile: #FFFDFB; --tile-frame: inset 0 0 0 1px var(--sf-rule), 0 14px 30px -24px rgba(176, 0, 22, 0.5);
+    --stage-art: radial-gradient(60% 58% at 50% 50%, rgba(255, 201, 51, 0.34), transparent 72%), linear-gradient(rgba(255, 255, 255, 0.16) 1px, transparent 1px), linear-gradient(90deg, rgba(255, 255, 255, 0.16) 1px, transparent 1px);
+    --stage-size: auto, 32px 32px, 32px 32px;
+  }
+  [data-theme="simplefolio"][data-skin="neon"]:not([data-mode="light"]) .sf-tile[class*="sf-tile--"] { --block-frame: 0 0 40px -10px color-mix(in srgb, var(--t-bg) 80%, transparent); }
+  [data-theme="simplefolio"][data-skin="neon"]:not([data-mode="light"]) .sf-t-cube { --block-frame: inset 0 0 0 1px color-mix(in srgb, var(--sf-primary) 55%, transparent), 0 0 44px -12px var(--sf-primary); }
+  [data-theme="simplefolio"][data-skin="neon"]:not([data-mode="light"]) .sf-tile:not([class*="sf-tile--"]) :is(.sf-num, .sf-hero-title) { text-shadow: 0 0 26px color-mix(in srgb, var(--sf-primary) 55%, transparent); }
+
+  /* ---------------------------------------------------------------- Palette pop: flat colour, no lines */
+  [data-theme="simplefolio"][data-skin="pop"] {
+    --dw: 400; --dls: -0.02em; --nls: -0.03em; --tk: 0.72; --tk-s: 0.86; --sk: 0.9; --hk: 0.72; --hl: 5; --hkp: 0.78; --hlp: 6; --nlh: 0.85; --nh: 0.96; --nm-top: 0.1em;
+    --e-yr: 1.64; --e-d: 1.28; --e-gh: 3.5; --e-xp: 2.56; --e-fig: 3.49; --e-hon: 2.56; --e-sec: 7.9; --e-talk: 4.9; --e-name: 7.9;
+    --tile: #1A1A1F; --tile-frame: 0 0 0 0 transparent;
+  }
+  [data-theme="simplefolio"][data-skin="pop"][data-mode="light"] { --tile: #FFFFFF; --tile-frame: 0 1px 0 rgba(0, 0, 0, 0.08); }
+  /* One more block on the first screen, like the wallpaper's grid of tiles */
+  [data-theme="simplefolio"][data-skin="pop"] .sf-tile.sf-t-num.sf-t-companies {
+    --t-bg: var(--c-orange); --t-ink: var(--c-orange-ink); --sf-ink: var(--t-ink); --sf-graphite: var(--t-ink); --sf-ash: var(--t-ink); --sf-paper: var(--t-bg);
+    background-color: var(--t-bg); color: var(--t-ink); box-shadow: none;
+  }
+  [data-theme="simplefolio"][data-skin="pop"] .sf-t-companies .sf-t-sub { color: var(--t-ink); }
+
+  /* ---------------------------------------------------------------- Blueprint: sheets pinned to the drawing */
+  [data-theme="simplefolio"][data-skin="blueprint"] {
+    --dw: 400; --dls: 0.01em; --nls: 0; --tk: 0.85; --tlh: 1.08; --hk: 0.68; --hl: 5; --hlh: 1.06; --hkp: 0.8; --hlp: 6; --nlh: 0.9; --nh: 0.92; --nm-top: 0.2em; --nm-h: 1.06em;
+    --e-yr: 1.08; --e-d: 0.71; --e-gh: 2.49; --e-xp: 2.45; --e-fig: 2.77; --e-hon: 2.4; --e-sec: 9.1; --e-talk: 4.45; --e-name: 7.1;
+    --sf-pill: 3px;
+    --tile: rgba(11, 48, 90, 0.86); --tile-frame: 0 0 0 0 transparent; --tile-line: 1px solid rgba(220, 235, 255, 0.55);
+    --stage-art: linear-gradient(rgba(14, 58, 107, 0.2) 1px, transparent 1px), linear-gradient(90deg, rgba(14, 58, 107, 0.2) 1px, transparent 1px), linear-gradient(rgba(14, 58, 107, 0.1) 1px, transparent 1px), linear-gradient(90deg, rgba(14, 58, 107, 0.1) 1px, transparent 1px);
+    --stage-size: 110px 110px, 110px 110px, 22px 22px, 22px 22px;
+    --win-1: transparent; --win-2: transparent; --win-3: transparent;
+    /* A cyanotype, the photographic blueprint */
+    --pic: grayscale(1) sepia(1) hue-rotate(176deg) saturate(2.6) brightness(0.92) contrast(1.08);
+  }
+  [data-theme="simplefolio"][data-skin="blueprint"][data-mode="light"] {
+    --tile: rgba(255, 255, 255, 0.92); --tile-line: 1px solid rgba(21, 84, 160, 0.6);
+    --stage-art: linear-gradient(rgba(220, 235, 255, 0.26) 1px, transparent 1px), linear-gradient(90deg, rgba(220, 235, 255, 0.26) 1px, transparent 1px), linear-gradient(rgba(220, 235, 255, 0.12) 1px, transparent 1px), linear-gradient(90deg, rgba(220, 235, 255, 0.12) 1px, transparent 1px);
+  }
+  [data-theme="simplefolio"][data-skin="blueprint"] :is(.sf-shot-bar, .sf-mini-bar, .sf-peek-bar) i, [data-theme="simplefolio"][data-skin="blueprint"] .sf-dot { box-shadow: inset 0 0 0 1.5px currentColor; }
+  [data-theme="simplefolio"][data-skin="blueprint"] .sf-site img { filter: var(--pic); }
+  /* The bar between two years is a dimension line */
+  [data-theme="simplefolio"][data-skin="blueprint"] .sf-xp-years i { position: relative; width: 2px; margin-left: 9px; border-radius: 0; }
+  [data-theme="simplefolio"][data-skin="blueprint"] .sf-xp-years i::before, [data-theme="simplefolio"][data-skin="blueprint"] .sf-xp-years i::after { content: ""; position: absolute; left: -7px; width: 16px; height: 2px; background: var(--t-ink); }
+  [data-theme="simplefolio"][data-skin="blueprint"] .sf-xp-years i::before { top: 0; }
+  [data-theme="simplefolio"][data-skin="blueprint"] .sf-xp-years i::after { bottom: 0; }
+  @media (max-width: 640px) {
+    [data-theme="simplefolio"][data-skin="blueprint"] .sf-xp-years i { width: 28px; height: 2px; margin: 0; }
+    [data-theme="simplefolio"][data-skin="blueprint"] .sf-xp-years i::before, [data-theme="simplefolio"][data-skin="blueprint"] .sf-xp-years i::after { top: -7px; bottom: auto; left: 0; width: 2px; height: 16px; }
+    [data-theme="simplefolio"][data-skin="blueprint"] .sf-xp-years i::after { left: auto; right: 0; }
+  }
+
+  /* ---------------------------------------------------------------- Exploded view: parts lifted off the drawing */
+  [data-theme="simplefolio"][data-skin="exploded"] {
+    --dw: 700; --dls: -0.03em; --nls: -0.04em; --tk: 0.84; --hk: 0.72; --hl: 5; --hkp: 0.86; --hlp: 6; --nlh: 0.86; --nh: 0.94; --nm-top: 0.2em;
+    --e-yr: 1.3; --e-d: 0.82; --e-gh: 2.77; --e-xp: 2.29; --e-fig: 3.06; --e-hon: 2.35; --e-sec: 6.8; --e-talk: 4.15; --e-name: 6.6;
+    --sf-pill: 3px;
+    --tile: #1C1C1C; --tile-frame: inset 0 0 0 1px #343434; --tile-line: 1px dashed color-mix(in srgb, var(--sf-ink) 42%, transparent); --tile-line-off: 4px;
+    --stage-art: radial-gradient(rgba(0, 0, 0, 0.26) 1.3px, transparent 1.6px); --stage-size: 22px 22px;
+  }
+  [data-theme="simplefolio"][data-skin="exploded"][data-mode="light"] { --tile: #F1F1EE; --tile-frame: inset 0 0 0 1px #BEBEB8; --sf-on-accent: #1A0A00; }
+
+  /* ---------------------------------------------------------------- ASCII terminal: inverse video in phosphor greens */
+  [data-theme="simplefolio"][data-skin="ascii"] {
+    --dw: 400; --dls: 0; --nls: 0; --tk: 1.08; --tlh: 0.92; --hk: 0.72; --hl: 5; --hkp: 0.8; --hlp: 6; --nlh: 0.76; --nh: 1.14; --nm-top: 0.2em; --nm-h: 0.96em;
+    --e-yr: 1.04; --e-d: 0.8; --e-gh: 2.64; --e-xp: 1.6; --e-fig: 2.4; --e-hon: 1.6; --e-sec: 7.2; --e-talk: 4.1; --e-name: 7;
+    --sf-pill: 0px;
+    --tile: #040A04; --tile-frame: 0 0 0 0 transparent; --tile-line: 1px solid #1F6B2B;
+    --win-1: #39FF5A; --win-2: #1FAF3C; --win-3: #0E4D1B; --win-r: 0;
+    --pic: var(--sf-shot-filter);
+  }
+  [data-theme="simplefolio"][data-skin="ascii"][data-mode="light"] { --tile: #F9F8F2; --tile-line: 1px solid #7FA487; --win-1: #1D6B2B; --win-2: #5E9E69; --win-3: #A9C9AE; }
+  [data-theme="simplefolio"][data-skin="ascii"] .sf-tile[class*="sf-tile--"] { text-shadow: none; }
+  [data-theme="simplefolio"][data-skin="ascii"] .sf-tile[class*="sf-tile--"]:not(:focus-visible) { outline-color: transparent; }
+  /* One block is drawn, not filled: a box of line characters */
+  [data-theme="simplefolio"][data-skin="ascii"] .sf-tile.sf-tile--blue:not(:focus-visible) { outline: 2px solid var(--c-green); outline-offset: -2px; }
+  [data-theme="simplefolio"][data-skin="ascii"][data-mode="light"] .sf-tile.sf-tile--blue:not(:focus-visible) { outline-color: var(--sf-primary); }
+  [data-theme="simplefolio"][data-skin="ascii"] .sf-heat i { border-radius: 0; }
+  [data-theme="simplefolio"][data-skin="ascii"] .sf-num { margin-left: 0; }
+  @media (max-width: 640px) { [data-theme="simplefolio"][data-skin="ascii"] .sf-shot-bar span { font-size: 10px; padding: 5px 9px; margin-left: 6px; } }
+
+  /* ---------------------------------------------------------------- Halftone print: comic panels and Ben-Day dots */
+  [data-theme="simplefolio"][data-skin="halftone"] {
+    --dw: 400; --dls: 0.02em; --nls: 0.01em; --tk: 1; --tlh: 0.96; --hk: 0.7; --hl: 5; --hkp: 0.86; --hlp: 6; --nlh: 0.9; --nh: 0.89; --nm-top: 0.07em; --nm-h: 1.14em;
+    --e-yr: 1.07; --e-d: 0.66; --e-gh: 2.27; --e-xp: 1.93; --e-fig: 2.31; --e-hon: 1.94; --e-sec: 6.3; --e-talk: 3.55; --e-name: 6.9;
+    --sf-pill: 4px; --hard: var(--sf-primary);
+    --tile: #151515; --tile-frame: 6px 6px 0 var(--hard); --block-frame: 6px 6px 0 var(--hard); --tile-line: 2.5px solid var(--sf-ink); --tile-line-off: -2.5px;
+    --stage-art: linear-gradient(135deg, var(--stage) 34%, transparent 84%), radial-gradient(#E8112D 30%, transparent 32%); --stage-size: auto, 12px 12px;
+    --pic: grayscale(1) contrast(1.3) brightness(1.04);
+    --sf-on-accent: #111111;
+  }
+  [data-theme="simplefolio"][data-skin="halftone"][data-mode="light"] { --tile: #FFFDF7; --hard: #111111; --sf-on-accent: #111111; }
+  [data-theme="simplefolio"][data-skin="halftone"] .sf-tile.sf-tile--green { --t-art: linear-gradient(135deg, #FFFFFF 42%, rgba(255, 255, 255, 0) 92%), radial-gradient(#FF3B55 30%, transparent 32%); --t-art-size: auto, 10px 10px; }
+  [data-theme="simplefolio"][data-skin="halftone"] .sf-tile.sf-tile--teal { --t-art: linear-gradient(135deg, var(--t-bg) 42%, transparent 92%), radial-gradient(#B5001F 30%, transparent 32%); --t-art-size: auto, 10px 10px; }
+  [data-theme="simplefolio"][data-skin="halftone"] .sf-tile.sf-tile--orange { --t-art: linear-gradient(135deg, #FFC21A 42%, rgba(255, 194, 26, 0) 92%), radial-gradient(#FF3B55 30%, transparent 32%); --t-art-size: auto, 10px 10px; }
+  [data-theme="simplefolio"][data-skin="halftone"] .sf-site img { filter: contrast(1.12) saturate(0.9); }
+  [data-theme="simplefolio"][data-skin="halftone"] .sf-tools { --tile-frame: 4px 4px 0 var(--hard); }
+
+  /* ---------------------------------------------------------------- Swiss poster: red, black, white and a grey */
+  [data-theme="simplefolio"][data-skin="swiss"] {
+    --dls: -0.045em; --nls: -0.06em; --tk: 0.88; --tlh: 0.96; --hk: 0.8; --hl: 4; --hkp: 0.86; --hlp: 6; --nlh: 0.89; --nh: 0.9; --nm-top: 0.15em;
+    --e-yr: 1.28; --e-d: 0.7; --e-gh: 2.71; --e-xp: 2.31; --e-fig: 3.07; --e-hon: 2.38; --e-sec: 5.9; --e-talk: 3.8; --e-name: 6.6;
+    --sf-pill: 0px; --sf-on-primary: #FFFFFF;
+    --tile: #111111; --tile-frame: inset 0 6px 0 #FFFFFF; --live: #FF3347;
+    --pic: grayscale(1) contrast(1.16);
+  }
+  [data-theme="simplefolio"][data-skin="swiss"][data-mode="light"] { --tile: #FFFFFF; --tile-frame: inset 0 6px 0 #E3001B; --live: #E3001B; }
+  /* A neutral tile is the poster's slab, with the slab's own colour roles (as skins.css gives its panels) */
+  [data-theme="simplefolio"][data-skin="swiss"] .sf-tile:not([class*="sf-tile--"], .sf-t-cube, .sf-t-portrait), [data-theme="simplefolio"][data-skin="swiss"]:not(.sf-docked) .sf-tools {
+    --sf-paper: #111111; --sf-wash: #1F1F1F; --sf-display: #161616; --sf-rule: #333333; --sf-ash: #B0B0B0; --sf-graphite: #E8E8E8; --sf-ink: #FFFFFF;
+    --sf-primary: #FF3347; --sf-accent: #FF3347; --sf-glass: #111111; --sf-glass-strong: #1F1F1F;
+    --sf-secondary: var(--sf-primary); --sf-on-primary: #111111; --sf-on-accent: #111111; --sf-bg: var(--sf-paper); --sf-text: var(--sf-graphite); --sf-muted: var(--sf-ash);
+    --sf-tag: color-mix(in srgb, var(--sf-accent) 16%, transparent); --sf-tag-ink: var(--sf-accent); --sf-in: var(--sf-accent); --sf-out: var(--sf-primary);
+    color: var(--sf-ink);
+  }
+  [data-theme="simplefolio"][data-skin="swiss"][data-mode="light"] .sf-tile:not([class*="sf-tile--"], .sf-t-cube, .sf-t-portrait), [data-theme="simplefolio"][data-skin="swiss"][data-mode="light"]:not(.sf-docked) .sf-tools {
+    --sf-paper: #FFFFFF; --sf-wash: #F0F0F0; --sf-display: #F7F7F7; --sf-rule: #D4D4D4; --sf-ash: #5A5A5A; --sf-graphite: #222222; --sf-ink: #0D0D0D;
+    --sf-primary: #E3001B; --sf-accent: #E3001B; --sf-glass: #FFFFFF; --sf-glass-strong: #F0F0F0; --sf-on-primary: #FFFFFF; --sf-on-accent: #FFFFFF;
+  }
+  /* A colour block keeps its own roles even where it is also a skins.css panel */
+  [data-theme="simplefolio"][data-skin="swiss"] .sf-tile.sf-thumbnail[class*="sf-tile--"] {
+    --sf-ink: var(--t-ink); --sf-graphite: var(--t-ink); --sf-paper: var(--t-bg); --sf-ash: var(--t-ink); --sf-rule: color-mix(in srgb, var(--t-ink) 28%, var(--t-bg));
+    --sf-display: color-mix(in srgb, var(--t-ink) 12%, var(--t-bg)); --sf-glass: color-mix(in srgb, var(--t-ink) 10%, var(--t-bg)); --sf-glass-strong: color-mix(in srgb, var(--t-ink) 16%, var(--t-bg));
+    --sf-primary: var(--t-ink); --sf-accent: var(--t-ink); --sf-secondary: var(--t-ink); --sf-on-primary: var(--t-bg); --sf-on-accent: var(--t-bg); --sf-text: var(--t-ink); --sf-muted: var(--t-ink);
+    --sf-tag: var(--t-ink); --sf-tag-ink: var(--t-bg);
+  }
+  /* The section number is a chip of its own above the title, not a prefix on its line */
+  [data-theme="simplefolio"][data-skin="swiss"] .sf-head .sf-section-title::before { display: block; width: max-content; margin-bottom: 12px; }
+  /* One block is the field itself inside a heavy rule */
+  [data-theme="simplefolio"][data-skin="swiss"] .sf-tile.sf-tile--teal { --block-frame: inset 0 0 0 5px var(--t-ink); }
+  /* The cube's tile and the first contact tile sit side by side, so that one takes another block */
+  [data-theme="simplefolio"][data-skin="swiss"] .sf-contact-link.sf-tile--yellow { --t-bg: var(--c-blue); --t-ink: var(--c-blue-ink); }
+  [data-theme="simplefolio"][data-skin="swiss"]:not([data-mode="light"]) :is(.sf-head-note, .sf-footer-text, .sf-career-heading) { color: #FFFFFF; }
+  /* skins.css turns small accent text white for the red field; on a tile it keeps the tile's ink */
+  [data-theme="simplefolio"][data-skin="swiss"]:not([data-mode="light"]) .sf-tile.sf-tile.sf-tile :is(.sf-project-meta .sf-grad, .sf-cta.sf-cta--link) { color: var(--sf-ink); }
+  [data-theme="simplefolio"][data-skin="swiss"] .sf-site img { filter: var(--pic); transition: transform 2.4s cubic-bezier(0.45, 0, 0.2, 1), filter 0.4s ease; }
+  [data-theme="simplefolio"][data-skin="swiss"] .sf-shot-link:hover .sf-site img { filter: none; }
+
+  /* ---------------------------------------------------------------- Moiré rings: every block carries its rings */
+  [data-theme="simplefolio"][data-skin="moire"] {
+    --dw-s: 700; --dls: -0.03em; --nls: -0.04em; --tk: 0.58; --tk-s: 0.82; --sk: 0.8; --hk: 0.66; --hl: 5; --hlh: 1.04; --hkp: 0.6; --hlp: 5; --nlh: 0.78; --nh: 1; --nm-top: 0.24em; --nm-h: 1em;
+    --e-yr: 1.94; --e-d: 1.04; --e-gh: 4.31; --e-xp: 4.2; --e-fig: 4.8; --e-hon: 4.36; --e-sec: 12.2; --e-talk: 4.5; --e-name: 8.6;
+    --tile: #0E0E0E; --tile-frame: inset 0 0 0 1px #352c25;
+    --stage-art: repeating-radial-gradient(circle at 43% 47%, rgba(247, 181, 0, 0.5) 0 1.6px, transparent 1.6px 9px), repeating-radial-gradient(circle at 57% 53%, rgba(255, 59, 78, 0.55) 0 1.6px, transparent 1.6px 9px);
+  }
+  [data-theme="simplefolio"][data-skin="moire"][data-mode="light"] {
+    --tile: #FFFFFF; --tile-frame: inset 0 0 0 1px #DCD2C6;
+    --stage-art: repeating-radial-gradient(circle at 43% 47%, rgba(247, 181, 0, 0.6) 0 1.6px, transparent 1.6px 9px), repeating-radial-gradient(circle at 57% 53%, rgba(227, 0, 27, 0.42) 0 1.6px, transparent 1.6px 9px);
+  }
+  [data-theme="simplefolio"][data-skin="moire"] .sf-tile[class*="sf-tile--"] { --t-art: repeating-radial-gradient(circle at var(--rx, 100%) var(--ry, 0%), color-mix(in srgb, var(--t-ink) 12%, transparent) 0 1.5px, transparent 1.5px 9px); }
+  [data-theme="simplefolio"][data-skin="moire"] .sf-tile.sf-tile--teal { --t-art: repeating-radial-gradient(circle at 100% 100%, color-mix(in srgb, var(--sf-mark) 38%, transparent) 0 1.5px, transparent 1.5px 9px); --block-frame: inset 0 0 0 1px color-mix(in srgb, var(--sf-mark) 50%, transparent); }
+  [data-theme="simplefolio"][data-skin="moire"][data-mode="light"] .sf-tile.sf-tile--teal { --t-art: repeating-radial-gradient(circle at 100% 100%, color-mix(in srgb, var(--sf-mark) 20%, transparent) 0 1.5px, transparent 1.5px 9px); }
+  [data-theme="simplefolio"][data-skin="moire"] :is(.sf-tile--yellow, .sf-tile--magenta) { --rx: 0%; --ry: 100%; }
+  [data-theme="simplefolio"][data-skin="moire"] :is(.sf-tile--green, .sf-tile--blue) { --rx: 100%; --ry: 100%; }
+  /* Syne's widest cut is for large type; small titles, the bar and the numerals of the lower
+     sections take the bold, which is half as wide */
+  [data-theme="simplefolio"][data-skin="moire"] :is(.sf-topbar-name, .sf-roll-item, .sf-project-title:not(.sf-prod-info *, .sf-proj-info *), .sf-career-heading, .sf-posts-text, .sf-t-contact strong, .sf-shot-name) { font-weight: 700; }
+  [data-theme="simplefolio"][data-skin="moire"] .sf-hero-title--longer { font-weight: 700; }
+  [data-theme="simplefolio"][data-skin="moire"] :is(.sf-xp-years, .sf-figure, .sf-honor) { --e-xp: 2.72; --e-fig: 3.3; --e-hon: 2.78; }
+  [data-theme="simplefolio"][data-skin="moire"] :is(.sf-xp-years, .sf-figure, .sf-honor) .sf-num { font-weight: 700; }
+  [data-theme="simplefolio"][data-skin="moire"] :is(.sf-project-title:not(.sf-prod-info *, .sf-proj-info *), .sf-career-heading, .sf-posts-text, .sf-shot-name) { font-size: calc(clamp(26px, 2.5vw, 38px)); }
+
+  /* ---------------------------------------------------------------- Boot screen: the console's colours on black */
+  [data-theme="simplefolio"][data-skin="boot"] {
+    --dw: 700; --dstyle: italic; --dls: 0; --nls: -0.01em; --tk: 1.1; --tlh: 0.98; --hk: 0.82; --hl: 4; --hkp: 0.86; --hlp: 6; --nlh: 0.8; --nh: 1.04; --nm-top: 0.24em; --nm-h: 1em;
+    --e-yr: 0.99; --e-d: 0.66; --e-gh: 2.1; --e-xp: 1.76; --e-fig: 2.23; --e-hon: 1.72; --e-sec: 6; --e-talk: 3.1; --e-name: 6.5;
+    --sf-pill: 2px;
+    --tile: #0B0B0B; --tile-frame: inset 0 0 0 1px #2A2A2A;
+    --stage-art: radial-gradient(62% 58% at 50% 46%, rgba(255, 255, 255, 0.13), transparent 72%);
+  }
+  [data-theme="simplefolio"][data-skin="boot"][data-mode="light"] { --tile: #DCDCE0; --tile-frame: inset 0 1px 0 rgba(255, 255, 255, 0.75), inset 0 -1px 0 rgba(0, 0, 0, 0.16), 0 1px 2px rgba(0, 0, 0, 0.12); }
+  [data-theme="simplefolio"][data-skin="boot"] .sf-t-cube { --block-frame: inset 0 0 0 1px #2A2A2A; }
+  [data-theme="simplefolio"][data-skin="boot"][data-mode="light"] .sf-t-cube { --block-frame: inset 0 0 0 3px #B4B4BA, inset 0 0 0 4px #3A3A40; }
+
+  /* ---------------------------------------------------------------- Aurora mesh: glass tiles over the light, blocks in its colours */
+  [data-theme="simplefolio"][data-skin="aurora"] {
+    --dw: 700; --dls: -0.025em; --nls: -0.03em; --tk: 0.86; --hk: 0.8; --hl: 4; --hkp: 0.86; --hlp: 6; --nlh: 0.87; --nh: 0.93; --nm-top: 0.2em;
+    --e-yr: 1.19; --e-d: 0.7; --e-gh: 2.63; --e-xp: 2.28; --e-fig: 2.97; --e-hon: 2.35; --e-sec: 6.5; --e-talk: 3.95; --e-name: 6.6;
+    --sf-pill: 12px;
+    --tile: rgba(16, 16, 26, 0.6); --tile-frame: inset 0 0 0 1px rgba(255, 255, 255, 0.14), inset 0 1px 0 rgba(255, 255, 255, 0.16);
+    --stage-art: radial-gradient(62% 72% at 12% 18%, #3587C7, transparent 70%), radial-gradient(56% 62% at 88% 12%, #329A6D, transparent 70%), radial-gradient(60% 66% at 78% 92%, #E0068C, transparent 70%), radial-gradient(52% 60% at 14% 92%, #F7B500, transparent 70%);
+  }
+  [data-theme="simplefolio"][data-skin="aurora"][data-mode="light"] { --tile: rgba(255, 255, 255, 0.62); --tile-frame: inset 0 0 0 1px rgba(255, 255, 255, 0.8), 0 14px 34px -26px rgba(40, 40, 90, 0.5); }
+  [data-theme="simplefolio"][data-skin="aurora"] .sf-tile:not([class*="sf-tile--"], .sf-t-cube, .sf-t-portrait) { -webkit-backdrop-filter: blur(26px) saturate(170%); backdrop-filter: blur(26px) saturate(170%); }
+  [data-theme="simplefolio"][data-skin="aurora"] .sf-tile.sf-tile.sf-thumbnail:not([class*="sf-tile--"]) { -webkit-backdrop-filter: blur(26px) saturate(170%); backdrop-filter: blur(26px) saturate(170%); }
+
+  /* ---------------------------------------------------------------- Holo card: foil edges, pastel blocks with a sheen */
+  [data-theme="simplefolio"][data-skin="holo"] {
+    --dw: 400; --dls: 0; --nls: -0.01em; --tk: 0.76; --tk-s: 0.88; --sk: 0.95; --hk: 0.68; --hl: 5; --hkp: 0.84; --hlp: 6; --nlh: 0.86; --nh: 0.94; --nm-top: 0.14em;
+    --e-yr: 1.37; --e-d: 0.8; --e-gh: 2.84; --e-xp: 2.44; --e-fig: 3.12; --e-hon: 2.52; --e-sec: 7.4; --e-talk: 4.7; --e-name: 7.6;
+    --sf-pill: 10px;
+    --tile: #0E0C16; --tile-frame: 0 0 0 0 transparent;
+    --stage-art: linear-gradient(125deg, rgba(255, 255, 255, 0.5), rgba(255, 255, 255, 0) 36%, rgba(255, 255, 255, 0) 64%, rgba(255, 255, 255, 0.3)), var(--sf-foil);
+  }
+  [data-theme="simplefolio"][data-skin="holo"][data-mode="light"] { --tile: #FFFFFF; }
+  [data-theme="simplefolio"][data-skin="holo"] .sf-tile:not([class*="sf-tile--"], .sf-t-cube, .sf-t-portrait), [data-theme="simplefolio"][data-skin="holo"] .sf-tile.sf-tile.sf-thumbnail:not([class*="sf-tile--"]), [data-theme="simplefolio"][data-skin="holo"] .sf-shot.sf-shot.sf-thumbnail, [data-theme="simplefolio"][data-skin="holo"]:not(.sf-docked) .sf-tools {
+    border: 2px solid transparent; background: linear-gradient(var(--tile), var(--tile)) padding-box, var(--sf-foil) border-box;
+  }
+  [data-theme="simplefolio"][data-skin="holo"] .sf-tile[class*="sf-tile--"]:not(.sf-tile--inv, .sf-tile--clay) { --t-art: linear-gradient(125deg, rgba(255, 255, 255, 0.42), rgba(255, 255, 255, 0) 34%, rgba(255, 255, 255, 0) 66%, rgba(255, 255, 255, 0.24)); }
+  [data-theme="simplefolio"][data-skin="holo"]:not([data-mode="light"]) .sf-head .sf-section-title { color: transparent !important; }
+  /* ==== end themes */
 
   @media (prefers-reduced-motion: reduce) {
     html:has([data-theme="simplefolio"]) { scroll-behavior: auto; }
