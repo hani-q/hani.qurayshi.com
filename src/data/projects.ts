@@ -6,9 +6,9 @@ export const products = [
     name: "FlowSense.AI",
     kicker: "ArkaType Intelligence · macOS",
     tagline: "Agentic Cyber Intelligence. Names 800+ apps and services.",
-    when: "Launching 2026",
+    when: "Available now",
     where: "macOS app by ArkaType Intelligence",
-    site: { label: "getflowsense.com", image: "/sites/flowsense.jpg", tag: "Launching Soon" },
+    site: { label: "getflowsense.com", image: "/sites/flowsense.jpg", tag: "Available Now" },
     role: "ArkaType Intelligence's First Product",
     summary: "A Deep Packet Intelligence engine; its first product, a Mac app, names 800+ apps and services in network traffic without decrypting it. Write traffic rules in FlowRuby or let your agents write them, then see what changed in plain English.",
     bullets: [
